@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Empréstimo de Notebooks</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          }
+        }
+      }
+    </script>
+    <style>
+         body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+         }
+        .view {
+            display: none;
+        }
+        .view.active {
+            display: block;
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .nav-link.active {
+            background-color: #e0f2fe; /* light-sky-100 */
+            color: #0c4a6e; /* sky-900 */
+            font-weight: 600;
+        }
+        .page-section {
+            display: none;
+        }
+        .page-section.active {
+            display: block;
+        }
+        /* CLASSES PARA O CHAT */
+        .chat-bubble { max-width: 80%; width: fit-content; }
+        .chat-bubble-aluno { background-color: #0369a1; /* sky-700 */ color: white; align-self: flex-end; border-radius: 0.75rem 0.75rem 0 0.75rem; }
+        .chat-bubble-admin { background-color: #f1f5f9; /* slate-100 */ color: #334155; /* slate-700 */ align-self: flex-start; border-radius: 0.75rem 0.75rem 0.75rem 0; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Container de Autenticação -->
+    <div id="auth-container" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <!-- TELA DE LOGIN -->
+        <div id="login-view" class="view active w-full max-w-md">
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-sky-800">Sistema de Empréstimos</h1>
+                    <p class="text-slate-500 mt-2">Acesse sua conta para continuar</p>
+                </div>
+                
+                <form id="login-form">
+                    <div class="mb-4">
+                        <label for="login-usp" class="block text-sm font-medium text-slate-700 mb-1">Número USP</label>
+                        <input type="text" id="login-usp" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: 12345678" value="12345678">
+                    </div>
+                    <div class="mb-6">
+                        <label for="login-senha" class="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+                        <input type="password" id="login-senha" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="••••••••" value="senha123">
+                    </div>
+                    <button type="submit" class="w-full bg-sky-700 text-white py-2.5 rounded-lg font-semibold hover:bg-sky-800 transition-colors">Entrar</button>
+                    <div class="text-center mt-4">
+                        <a href="#" class="text-sm text-sky-700 hover:underline">Esqueci minha senha</a>
+                    </div>
+                </form>
+
+                <div class="mt-6 text-center">
+                    <p class="text-slate-600">Não tem uma conta?</p>
+                    <button id="show-register-btn" class="w-full mt-2 bg-slate-200 text-slate-800 py-2.5 rounded-lg font-semibold hover:bg-slate-300 transition-colors">Cadastre-se aqui</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA DE CADASTRO -->
+        <div id="register-view" class="view w-full max-w-md">
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+                <h1 class="text-2xl font-bold text-center mb-6 text-sky-800">Cadastro de Novo Aluno</h1>
+                <form id="register-form" class="space-y-4">
+                    <div>
+                        <label for="reg-nome" class="block text-sm font-medium text-slate-700 mb-1">Nome completo</label>
+                        <input type="text" id="reg-nome" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                    </div>
+                    <div>
+                        <label for="reg-usp" class="block text-sm font-medium text-slate-700 mb-1">Número USP</label>
+                        <input type="text" id="reg-usp" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                    </div>
+                    <div>
+                        <label for="reg-curso" class="block text-sm font-medium text-slate-700 mb-1">Curso</label>
+                        <input type="text" id="reg-curso" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                    </div>
+                    <div>
+                        <label for="reg-email" class="block text-sm font-medium text-slate-700 mb-1">E-mail institucional</label>
+                        <input type="email" id="reg-email" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                    </div>
+                    <div>
+                        <label for="reg-senha" class="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+                        <input type="password" id="reg-senha" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" required>
+                    </div>
+                    <button type="submit" class="w-full bg-sky-700 text-white py-2.5 rounded-lg font-semibold hover:bg-sky-800 transition-colors">Cadastrar</button>
+                    <div class="text-center pt-2">
+                        <button id="show-login-btn" type="button" class="text-sm text-sky-700 hover:underline">Já tenho uma conta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Principal do App (Dashboard) -->
+    <div id="app-layout" class="hidden">
+        <div class="flex flex-col md:flex-row min-h-screen">
+            <!-- Sidebar Navigation -->
+            <aside class="w-full md:w-64 bg-white border-r border-slate-200 flex flex-col">
+                <div class="p-4 border-b border-slate-200">
+                    <h1 class="text-xl font-bold text-sky-800">Painel do Aluno</h1>
+                    <p class="text-xs text-slate-500">Empréstimo de Notebooks</p>
+                </div>
+                <nav class="p-4 space-y-2 flex-grow">
+                    <a href="#dashboard" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                        Meu Painel
+                    </a>
+                    <a href="#solicitacoes" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                        Solicitações
+                    </a>
+                    <a href="#historico" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                        Histórico
+                    </a>
+                </nav>
+                <div class="p-4 border-t border-slate-200">
+                     <p id="welcome-message" class="text-sm font-medium text-slate-700"></p>
+                     <p id="user-email" class="text-xs text-slate-500"></p>
+                    <button id="logout-btn" class="w-full mt-4 flex items-center justify-center gap-2 text-sm bg-red-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-600 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                        Sair
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+                
+                <!-- Dashboard Section (MODIFICADA) -->
+                <section id="dashboard" class="page-section">
+                    <h2 class="text-2xl font-bold mb-6">Meu Painel</h2>
+                    
+                    <!-- Seção de Empréstimo Ativo (MOVIDA PARA CÁ) -->
+                    <div id="emprestimo-ativo-card" class="bg-white p-6 rounded-lg shadow-sm border border-emerald-300 mb-8 hidden">
+                        <h3 class="text-lg font-semibold text-emerald-700 mb-4">Empréstimo Ativo</h3>
+                        <div class="space-y-3 text-slate-700">
+                           <p><strong>Notebook:</strong> <span id="ativo-notebook"></span></p>
+                           <p><strong>Nº Patrimônio:</strong> <span id="ativo-patrimonio"></span></p>
+                           <p><strong>Data de Retirada:</strong> <span id="ativo-retirada"></span></p>
+                           <p><strong>Prazo de Devolução:</strong> <span id="ativo-devolucao"></span></p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-200">
+                            <p class="font-medium">Tempo restante:</p>
+                            <p id="ativo-tempo-restante" class="text-2xl font-bold text-sky-700"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        
+                        <!-- NOVO: Bloco de Nova Solicitação -->
+                        <div id="open-solicitacao-modal-btn" class="bg-white p-6 rounded-lg shadow-sm border-2 border-dashed border-slate-300 hover:border-sky-500 hover:bg-sky-50 transition-all cursor-pointer flex flex-col items-center justify-center min-h-[200px]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-16 h-16 text-slate-400 mb-2"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            <p class="text-lg font-semibold text-slate-700">Nova Solicitação de Empréstimo</p>
+                        </div>
+                        
+                        <!-- Notificações (Layout Ajustado) -->
+                        <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 lg:col-span-2">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="text-lg font-semibold">Notificações</h3>
+                                <span id="notification-badge" class="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full"></span>
+                            </div>
+                            <div id="notificacoes-list" class="space-y-3 max-h-80 overflow-y-auto">
+                                <!-- Inserido dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Solicitações Section (ATUALIZADA) -->
+                <section id="solicitacoes" class="page-section">
+                    <h2 class="text-2xl font-bold mb-6">Minhas Solicitações</h2>
+
+                    <!-- Seção de Empréstimo Ativo (REMOVIDA DAQUI) -->
+                    
+                    <!-- Seção de Solicitações Pendentes (Tabela ATUALIZADA) -->
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-lg font-semibold mb-4">Acompanhamento</h3>
+                        <div class="overflow-x-auto">
+                            <table id="solicitacoes-table" class="w-full text-left">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-sm text-slate-600">
+                                    <tr>
+                                        <!-- COLUNAS ATUALIZADAS -->
+                                        <th class="p-3">Data da Solicitação</th>
+                                        <th class="p-3">Status</th>
+                                        <th class="p-3">Ações</th>
+                                        <th class="p-3">Comunicação</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="solicitacoes-list">
+                                    <!-- Inserido dinamicamente -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Histórico Section -->
+                <section id="historico" class="page-section">
+                     <h2 class="text-2xl font-bold mb-6">Histórico de Empréstimos</h2>
+                     <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                         <div id="historico-list" class="space-y-3">
+                             <!-- Inserido dinamicamente -->
+                         </div>
+                     </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: Solicitar Empréstimo (REAPROVEITADO E MODIFICADO) -->
+    <div id="solicitacao-modal" class="modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg m-4">
+            <h2 class="text-2xl font-bold mb-2 text-sky-800">Nova Solicitação de Empréstimo</h2>
+            <!-- Texto atualizado: não seleciona mais um notebook específico -->
+            <p class="text-lg text-slate-600 mb-1">Notebook: <span class="font-medium">A ser atribuído pela administração</span></p>
+            <p class="text-sm text-slate-500 mb-6">Ex: Dell XPS 13, Lenovo ThinkPad, etc.</p>
+            
+            <form id="solicitacao-form">
+                <!-- Inputs ocultos de notebook REMOVIDOS -->
+                
+                <div class="mb-4">
+                    <label for="motivo" class="block text-sm font-medium text-slate-700 mb-1">Motivo da Solicitação (Obrigatório)</label>
+                    <textarea id="motivo" rows="4" class="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: Para acompanhar as aulas e desenvolver projetos da disciplina." required></textarea>
+                </div>
+                
+                <!-- Campo de período (dias) REMOVIDO conforme solicitado -->
+
+                <div class="flex justify-end gap-4 mt-6">
+                    <button type="button" id="close-solicitacao-modal-btn" class="bg-slate-200 text-slate-800 px-6 py-2 rounded-lg font-semibold hover:bg-slate-300">Cancelar</button>
+                    <button type="submit" class="bg-sky-700 text-white px-6 py-2 rounded-lg font-semibold hover:bg-sky-800">Enviar Solicitação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- MODAL: Termo de Compromisso -->
+    <div id="termo-modal" class="modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-2xl m-4 flex flex-col" style="max-height: 90vh;">
+            <h2 class="text-2xl font-bold mb-4 flex-shrink-0 text-sky-800">Termo de Compromisso Digital</h2>
+            <div class="text-slate-700 bg-slate-50 p-4 rounded-lg overflow-y-auto mb-6 flex-grow border border-slate-200">
+                <p class="font-semibold mb-2">TERMO DE RESPONSABILIDADE E COMPROMISSO DE EMPRÉSTIMO DE NOTEBOOK</p>
+                <p class="mb-2">Eu, <span id="termo-nome-aluno" class="font-bold"></span>, portador do N° USP <span id="termo-nusp-aluno" class="font-bold"></span>, declaro para os devidos fins que recebo por empréstimo, da Instituição, o equipamento descrito abaixo, em perfeitas condições de uso e funcionamento.</p>
+                <p class="font-semibold my-2">Equipamento: <span id="termo-notebook-info" class="font-normal"></span></p>
+                <p class="mb-2">Comprometo-me a:</p>
+                <ol class="list-decimal list-inside space-y-1 text-sm">
+                    <li>Utilizar o equipamento com zelo e cuidado, destinando-o exclusivamente para fins acadêmicos.</li>
+                    <li>Não ceder, emprestar ou alugar o equipamento a terceiros.</li>
+                    <li>Não realizar qualquer tipo de modificação no hardware ou software instalado sem prévia autorização.</li>
+                    <li>Responsabilizar-me por eventuais danos, perda, roubo ou furto do equipamento durante o período do empréstimo.</li>
+                    <li>Devolver o equipamento na data estipulada, nas mesmas condições em que o recebi, ressalvado o desgaste natural pelo uso.</li>
+                    <li>Comunicar imediatamente à administração qualquer problema, defeito ou sinistro ocorrido com o equipamento.</li>
+                </ol>
+                <p class="mt-4">Estou ciente de que o não cumprimento das cláusulas deste termo implicará em sanções administrativas e acadêmicas, bem como na obrigação de ressarcir a Instituição pelo valor de mercado do equipamento.</p>
+            </div>
+            <form id="termo-form" class="flex-shrink-0">
+                <div class="mb-4">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="termo-aceite" class="h-4 w-4 text-sky-600 border-slate-300 rounded focus:ring-sky-500">
+                        <span class="ml-2 text-slate-800 font-medium">Li e concordo com todos os termos e condições.</span>
+                    </label>
+                </div>
+                <div class="flex justify-end gap-4">
+                    <button type="submit" id="confirmar-emprestimo-btn" class="bg-emerald-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed" disabled>Confirmar Empréstimo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Ver Detalhes da Solicitação -->
+    <div id="detalhes-solicitacao-modal" class="modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg m-4">
+            <h2 class="text-2xl font-bold mb-4 text-sky-800">Detalhes da Solicitação</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-500">Notebook</label>
+                    <p id="detalhes-notebook" class="text-slate-800 font-medium"></p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-500">Status</label>
+                    <p id="detalhes-status" class="text-slate-800 font-medium"></p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-500">Motivo da Solicitação</label>
+                    <p id="detalhes-motivo" class="text-slate-700 bg-slate-50 p-3 rounded-md border border-slate-200"></p>
+                </div>
+            </div>
+            <div class="flex justify-end mt-6">
+                <button type="button" id="close-detalhes-modal-btn" class="bg-slate-200 text-slate-800 px-6 py-2 rounded-lg font-semibold hover:bg-slate-300">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Chat do Aluno -->
+    <div id="chat-aluno-modal" class="modal-overlay">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg m-4 flex flex-col" style="height: 70vh; max-height: 500px;">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200 flex-shrink-0">
+                <div>
+                    <h2 class="text-xl font-bold text-sky-800">Comunicação</h2>
+                    <p id="chat-aluno-notebook-info" class="text-sm text-slate-600"></p>
+                </div>
+                <button id="close-chat-modal-btn" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <!-- Histórico de Chat -->
+            <div id="chat-aluno-history" class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50 flex flex-col">
+                <!-- Mensagens do chat aqui -->
+            </div>
+            <!-- Input de Mensagem -->
+            <div class="p-4 border-t border-slate-200 bg-white flex-shrink-0">
+                <div class="flex gap-2">
+                    <input type="text" id="chat-aluno-message-input" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Digite sua mensagem...">
+                    <button id="send-chat-aluno-btn" class="bg-sky-700 text-white w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-lg hover:bg-sky-800 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- SIMULAÇÃO DE BANCO DE DADOS (ATUALIZADA) ---
+        const db = {
+            users: { "12345678": { nome: "João da Silva", curso: "Ciência da Computação", email: "joao.silva@usp.br", senha: "senha123" } },
+            emprestimos: {
+                "12345678": [
+                    // Item (id: 1) RESTAURADO para mostrar o fluxo de "Aguardando Retirada"
+                    { id: 1, laptopId: 'nb006', notebook: "Dell Latitude 5420", notebookPatrimonio: "USP-12350", dataSolicitacao: "2024-10-25", periodo: 30, motivo: "Projeto de Iniciação Científica", status: "Aguardando Retirada", dataRetirada: null, dataDevolucao: null, chatHistory: [{ sender: 'Aluno', text: 'Projeto de Iniciação Científica', date: '2024-10-25' }, { sender: 'Admin', text: 'Aprovado. Por favor, assine o termo para retirar o notebook.', date: '2024-10-26' }] },
+                    
+                    // 'Recusada' não deve aparecer na lista de solicitações, apenas no histórico se aplicável (aqui não)
+                    { id: 2, laptopId: 'nb003', notebook: "Lenovo ThinkPad T14", notebookPatrimonio: "USP-12347", dataSolicitacao: "2024-08-15", periodo: 60, motivo: "Aulas do semestre", status: "Recusada", chatHistory: [{ sender: 'Aluno', text: 'Aulas do semestre', date: '2024-08-15' }, { sender: 'Admin', text: 'Recusado por falta de estoque. Tente novamente em alguns dias.', date: '2024-08-16' }] },
+                    // 'Devolvido' é para o histórico
+                    { id: 3, laptopId: 'nb004', notebook: "HP Spectre x360", notebookPatrimonio: "USP-12348", dataSolicitacao: "2024-06-10", periodo: 15, motivo: "Estudo para provas", status: "Devolvido", dataRetirada: "2024-06-11", dataDevolucao: "2024-06-26", chatHistory: [{ sender: 'Aluno', text: 'Estudo para provas', date: '2024-06-10' }] }
+                    // Empréstimo 'Ativo' (ID 4) REMOVIDO para corrigir o bug da "Devolução Atrasada"
+                ]
+            },
+            notificacoes: { "12345678": [
+                    { id: 1, msg: "Sua solicitação foi APROVADA. Assine o termo para retirar o notebook.", lida: false },
+                    { id: 2, msg: "Lembrete: a devolução do seu notebook é em 5 dias.", lida: false },
+                    { id: 3, msg: "Sua solicitação de 15/08 foi recusada por falta de estoque.", lida: true },
+            ]}
+        };
+
+        // --- DADOS MOCKADOS DOS NOTEBOOKS (NÃO MAIS EXIBIDOS, MAS USADOS INTERNAMENTE) ---
+        const mockLaptops = [
+            { id: 'nb001', marca: 'Dell', model: 'XPS 13', specs: 'Intel i7, 16GB RAM, 512GB SSD', status: 'Available', img: '...', patrimonio: 'USP-12345', maintenanceHistory: [] },
+            { id: 'nb002', marca: 'Apple', model: 'MacBook Air M1', specs: 'Apple M1, 8GB RAM, 256GB SSD', status: 'Available', img: '...', patrimonio: 'USP-12346', maintenanceHistory: [] },
+            { id: 'nb003', marca: 'Lenovo', model: 'ThinkPad T14', specs: 'Intel i5, 16GB RAM, 512GB SSD', status: 'Available', img: '...', patrimonio: 'USP-12347', maintenanceHistory: [] }, // Status mudado, pois a recusa liberou
+            { id: 'nb004', marca: 'HP', model: 'Spectre x360', specs: 'Intel i7, 16GB RAM, 1TB SSD', status: 'Available', img: '...', patrimonio: 'USP-12348', maintenanceHistory: [] },
+            { id: 'nb005', marca: 'Asus', model: 'Zenbook 14', specs: 'AMD Ryzen 7, 16GB RAM, 512GB SSD', status: 'Maintenance', img: '...', patrimonio: 'USP-12349', maintenanceHistory: [] },
+            { id: 'nb006', marca: 'Dell', model: 'Latitude 5420', specs: 'Intel i5, 8GB RAM, 256GB SSD', status: 'Maintenance', img: '...', patrimonio: 'USP-12350', maintenanceHistory: [] }, // Em manutenção pois está 'Aguardando Retirada'
+            { id: 'nb007', marca: 'Acer', model: 'Swift 3', specs: 'AMD Ryzen 5, 8GB RAM, 512GB SSD', status: 'Available', img: '...', patrimonio: 'USP-12351', maintenanceHistory: [] },
+            { id: 'nb008', marca: 'Microsoft', model: 'Surface Laptop 4', specs: 'Intel i5, 8GB RAM, 256GB SSD', status: 'On Loan', img: '...', patrimonio: 'USP-12352', maintenanceHistory: [] }, // 'On Loan' pois está 'Ativo'
+        ];
+
+
+        let currentUser = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const authContainer = document.getElementById('auth-container');
+            const appLayout = document.getElementById('app-layout');
+            const views = document.querySelectorAll('.view');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.page-section');
+            
+            function showAuthView(viewId) {
+                views.forEach(view => view.classList.remove('active'));
+                document.getElementById(viewId).classList.add('active');
+            }
+            
+            const navigateTo = (hash) => {
+                sections.forEach(section => {
+                    section.classList.toggle('active', `#${section.id}` === hash);
+                });
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.getAttribute('href') === hash);
+                });
+                window.location.hash = hash;
+            };
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    navigateTo(e.currentTarget.getAttribute('href'));
+                });
+            });
+
+            document.getElementById('show-register-btn').addEventListener('click', () => showAuthView('register-view'));
+            document.getElementById('show-login-btn').addEventListener('click', () => showAuthView('login-view'));
+            
+            document.getElementById('logout-btn').addEventListener('click', () => {
+                currentUser = null;
+                authContainer.style.display = 'flex';
+                appLayout.style.display = 'none';
+                showAuthView('login-view');
+            });
+            
+            // --- MODAIS ---
+            const solicitacaoModal = document.getElementById('solicitacao-modal');
+            const termoModal = document.getElementById('termo-modal');
+            const detalhesSolicitacaoModal = document.getElementById('detalhes-solicitacao-modal');
+            const chatAlunoModal = document.getElementById('chat-aluno-modal');
+            
+            // Listener do botão de fechar do modal de solicitação (MODIFICADO)
+            document.getElementById('close-solicitacao-modal-btn').addEventListener('click', () => solicitacaoModal.classList.remove('active'));
+            
+            document.getElementById('close-detalhes-modal-btn').addEventListener('click', () => detalhesSolicitacaoModal.classList.remove('active'));
+            document.getElementById('close-chat-modal-btn').addEventListener('click', () => chatAlunoModal.classList.remove('active'));
+
+            // Listener do botão principal "Nova Solicitação" (MODIFICADO)
+            document.getElementById('open-solicitacao-modal-btn').addEventListener('click', () => {
+                // Checar se já existe uma solicitação 'Pendente', 'Aguardando Retirada' ou 'Ativo'
+                const userLoans = db.emprestimos[currentUser] || [];
+                // const existingRequest = userLoans.find(r => ['Pendente', 'Aguardando Retirada', 'Ativo'].includes(r.status));
+                
+                /* // REMOVIDO PARA PROTÓTIPO: Bloqueio de nova solicitação
+                if (existingRequest) { 
+                    alert('Você já possui um empréstimo ativo ou uma solicitação em andamento. Não é possível criar uma nova no momento.');
+                    return;
+                }
+                */
+                
+                document.getElementById('motivo').value = ''; // Limpa o motivo
+                solicitacaoModal.classList.add('active');
+            });
+            
+            document.getElementById('login-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nusp = document.getElementById('login-usp').value;
+                const senha = document.getElementById('login-senha').value;
+
+                if (db.users[nusp] && db.users[nusp].senha === senha) {
+                    currentUser = nusp;
+                    authContainer.style.display = 'none';
+                    appLayout.style.display = 'block';
+                    loadDashboard();
+                    navigateTo(window.location.hash || '#dashboard');
+                } else {
+                    alert('Número USP ou senha incorretos.');
+                }
+            });
+            
+            document.getElementById('register-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                // Lógica de cadastro
+                const nome = document.getElementById('reg-nome').value;
+                const nusp = document.getElementById('reg-usp').value;
+                const curso = document.getElementById('reg-curso').value;
+                const email = document.getElementById('reg-email').value;
+                const senha = document.getElementById('reg-senha').value;
+
+                if (db.users[nusp]) {
+                    alert('Este Número USP já está cadastrado.');
+                    return;
+                }
+
+                db.users[nusp] = { nome, curso, email, senha };
+                db.emprestimos[nusp] = [];
+                db.notificacoes[nusp] = [];
+
+                alert('Cadastro realizado com sucesso! Faça o login para continuar.');
+                document.getElementById('register-form').reset();
+                showAuthView('login-view');
+            });
+
+            // --- FUNÇÃO `renderLaptops` REMOVIDA ---
+
+            // --- LÓGICA DO FORMULÁRIO DE SOLICITAÇÃO (MODIFICADA) ---
+            document.getElementById('solicitacao-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // Não há mais seleção de laptop, apenas motivo
+                const motivo = document.getElementById('motivo').value;
+                // Campo 'periodo' foi removido do form
+
+                if (!motivo.trim()) {
+                    alert('Por favor, preencha o motivo da solicitação.');
+                    return;
+                }
+
+                // Cria uma solicitação genérica
+                const novaSolicitacao = {
+                    id: Date.now(),
+                    laptopId: null, // Admin vai preencher
+                    notebook: 'Aguardando Atribuição', // Texto padrão
+                    notebookPatrimonio: 'N/A', // Texto padrão
+                    dataSolicitacao: new Date().toISOString().split('T')[0],
+                    periodo: null, // Admin vai definir
+                    motivo: motivo,
+                    status: 'Pendente', // Status inicial
+                    chatHistory: [{ sender: 'Aluno', text: motivo, date: new Date().toISOString().split('T')[0] }]
+                };
+                
+                if (!db.emprestimos[currentUser]) db.emprestimos[currentUser] = [];
+                db.emprestimos[currentUser].unshift(novaSolicitacao);
+
+                // Não é mais necessário atualizar o 'mockLaptops' aqui
+                
+                alert('Solicitação enviada com sucesso! Verifique a aba "Solicitações".');
+                
+                solicitacaoModal.classList.remove('active');
+                loadDashboard(); // Recarrega dados
+                navigateTo('#solicitacoes'); // Navega para a aba de solicitações
+            });
+
+            // Listener do botão de enviar chat
+            document.getElementById('send-chat-aluno-btn').addEventListener('click', () => {
+                const emprestimoId = parseInt(chatAlunoModal.dataset.emprestimoId);
+                const emprestimo = db.emprestimos[currentUser].find(em => em.id === emprestimoId);
+                const input = document.getElementById('chat-aluno-message-input');
+                const messageText = input.value.trim();
+
+                if (messageText && emprestimo) {
+                    emprestimo.chatHistory.push({
+                        sender: 'Aluno',
+                        text: messageText,
+                        date: new Date().toISOString().split('T')[0]
+                    });
+                    input.value = '';
+                    renderAlunoChatHistory(emprestimo);
+                }
+            });
+
+
+            function loadDashboard() {
+                if (!currentUser) return;
+                
+                const userData = db.users[currentUser];
+                const emprestimos = db.emprestimos[currentUser] || [];
+                const notificacoes = db.notificacoes[currentUser] || [];
+                
+                document.getElementById('welcome-message').textContent = `Olá, ${userData.nome.split(' ')[0]}!`;
+                document.getElementById('user-email').textContent = userData.email;
+
+                // renderLaptops() REMOVIDO
+                renderSolicitacoes(emprestimos); // Atualiza a tabela de solicitações
+                renderHistorico(emprestimos);
+                renderNotificacoes(notificacoes);
+                checkEmprestimoAtivo(emprestimos); // Atualiza o card de empréstimo ativo
+                
+                const unreadNotifs = notificacoes.filter(n => !n.lida).length;
+                const badge = document.getElementById('notification-badge');
+                badge.textContent = unreadNotifs;
+                badge.style.display = unreadNotifs > 0 ? 'inline-flex' : 'none';
+            }
+
+            // getStatusBadge ATUALIZADO
+            function getStatusBadge(status) {
+                switch (status) {
+                    case 'Pendente': return `<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full">${status}</span>`;
+                    // Cor roxa para 'Aguardando Retirada'
+                    case 'Aguardando Retirada': return `<span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded-full">${status}</span>`;
+                    case 'Recusada': return `<span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full">${status}</span>`;
+                    case 'Ativo': return `<span class="bg-emerald-100 text-emerald-800 text-xs font-medium px-2.5 py-0.5 rounded-full">${status}</span>`;
+                    case 'Devolvido': return `<span class="bg-slate-100 text-slate-800 text-xs font-medium px-2.5 py-0.5 rounded-full">${status}</span>`;
+                    default: return '';
+                }
+            }
+
+            // renderSolicitacoes ATUALIZADO
+            function renderSolicitacoes(emprestimos) {
+                const list = document.getElementById('solicitacoes-list');
+                list.innerHTML = '';
+                
+                // Filtro atualizado: 'Recusada' não é exibido aqui
+                const solicitacoes = emprestimos.filter(e => ['Pendente', 'Aguardando Retirada'].includes(e.status));
+                
+                if (solicitacoes.length === 0) {
+                    list.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-slate-500">Nenhuma solicitação em andamento.</td></tr>';
+                    return;
+                }
+
+                solicitacoes.forEach(s => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-slate-200';
+                    let actionButton = '';
+
+                    // Lógica de Ações
+                    if (s.status === 'Aguardando Retirada') {
+                        // Botão "Assinar Termo" com a cor roxa
+                        actionButton = `<button data-emprestimo-id="${s.id}" class="assinar-termo-btn text-purple-700 hover:underline text-sm font-medium">Assinar Termo</button>`;
+                    } else { // 'Pendente'
+                        actionButton = `<button data-emprestimo-id="${s.id}" class="ver-detalhes-btn text-sky-700 hover:underline text-sm font-medium">Ver Detalhes</button>`;
+                    }
+                    
+                    // Botão de comunicação
+                    const chatButton = `<button data-emprestimo-id="${s.id}" class="open-chat-aluno-btn text-emerald-700 hover:underline text-sm font-medium">Abrir Chat</button>`;
+
+                    // HTML da linha (row) atualizado para 4 colunas
+                    row.innerHTML = `
+                        <td class="p-3">${new Date(s.dataSolicitacao + 'T00:00:00').toLocaleDateString('pt-BR')}</td>
+                        <td class="p-3">${getStatusBadge(s.status)}</td>
+                        <td class="p-3">${actionButton}</td>
+                        <td class="p-3">${chatButton}</td>
+                    `;
+                    list.appendChild(row);
+                });
+                
+                // Recria listeners para os botões
+                document.querySelectorAll('.assinar-termo-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const emprestimoId = parseInt(e.target.dataset.emprestimoId);
+                        const emprestimo = db.emprestimos[currentUser].find(em => em.id === emprestimoId);
+                        openTermoModal(emprestimo);
+                    });
+                });
+
+                document.querySelectorAll('.ver-detalhes-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const emprestimoId = parseInt(e.target.dataset.emprestimoId);
+                        const emprestimo = db.emprestimos[currentUser].find(em => em.id === emprestimoId);
+                        openDetalhesModal(emprestimo);
+                    });
+                });
+
+                document.querySelectorAll('.open-chat-aluno-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const emprestimoId = parseInt(e.target.dataset.emprestimoId);
+                        const emprestimo = db.emprestimos[currentUser].find(em => em.id === emprestimoId);
+                        openChatAlunoModal(emprestimo);
+                    });
+                });
+            }
+
+            function openDetalhesModal(emprestimo) {
+                // 'detalhes-notebook' agora exibirá "Aguardando Atribuição" se for 'Pendente'
+                document.getElementById('detalhes-notebook').textContent = emprestimo.notebook;
+                document.getElementById('detalhes-status').innerHTML = getStatusBadge(emprestimo.status);
+                document.getElementById('detalhes-motivo').textContent = emprestimo.motivo || 'Nenhum motivo informado.';
+                detalhesSolicitacaoModal.classList.add('active');
+            }
+
+            // Funções de Chat (Sem alteração)
+            function openChatAlunoModal(emprestimo) {
+                chatAlunoModal.dataset.emprestimoId = emprestimo.id;
+                
+                // Adapta o título do chat se o notebook ainda não foi atribuído
+                const notebookInfo = emprestimo.notebook === 'Aguardando Atribuição' ? 
+                    'Solicitação Pendente' : 
+                    emprestimo.notebook;
+                
+                document.getElementById('chat-aluno-notebook-info').textContent = `${notebookInfo} (Solicitado em ${new Date(emprestimo.dataSolicitacao + 'T00:00:00').toLocaleDateString('pt-BR')})`;
+                document.getElementById('chat-aluno-message-input').value = '';
+                renderAlunoChatHistory(emprestimo);
+                chatAlunoModal.classList.add('active');
+            }
+
+            function renderAlunoChatHistory(emprestimo) {
+                const historyContainer = document.getElementById('chat-aluno-history');
+                historyContainer.innerHTML = '';
+                
+                if (!emprestimo.chatHistory || emprestimo.chatHistory.length === 0) {
+                    historyContainer.innerHTML = '<p class="text-slate-500 text-sm text-center">Nenhuma mensagem.</p>';
+                    return;
+                }
+
+                emprestimo.chatHistory.forEach(msg => {
+                    const isAluno = msg.sender === 'Aluno';
+                    const bubbleClass = isAluno ? 'chat-bubble-aluno' : 'chat-bubble-admin';
+                    const timeAlign = isAluno ? 'text-right' : 'text-left';
+
+                    historyContainer.innerHTML += `
+                        <div class="chat-bubble ${bubbleClass} p-3 text-sm">
+                            ${msg.text}
+                        </div>
+                        <span class="text-xs text-slate-400 mt-0.5 mb-2 ${timeAlign}">${new Date(msg.date + 'T00:00:00').toLocaleDateString('pt-BR')}</span>
+                    `;
+                });
+                historyContainer.scrollTop = historyContainer.scrollHeight;
+            }
+
+
+            function renderHistorico(emprestimos) {
+                const list = document.getElementById('historico-list');
+                list.innerHTML = '';
+                // Filtro inclui 'Devolvido' e 'Recusada'
+                const historico = emprestimos.filter(e => ['Devolvido', 'Recusada'].includes(e.status));
+                
+                if (historico.length === 0) {
+                    list.innerHTML = '<p class="text-slate-500">Nenhum empréstimo anterior.</p>';
+                    return;
+                }
+
+                historico.forEach(h => {
+                    const item = document.createElement('div');
+                    item.className = 'border-b border-slate-200 pb-2';
+                    
+                    const dataLabel = h.status === 'Devolvido' ? 
+                        `Devolvido em: ${new Date(h.dataDevolucao + 'T00:00:00').toLocaleDateString('pt-BR')}` :
+                        `Recusado em: ${new Date(h.dataSolicitacao + 'T00:00:00').toLocaleDateString('pt-BR')}`; // Ou uma data de recusa se houver
+
+                    item.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <p class="font-medium">${h.notebook}</p>
+                            ${getStatusBadge(h.status)}
+                        </div>
+                        <p class="text-sm text-slate-500">${dataLabel}</p>
+                    `;
+                    list.appendChild(item);
+                });
+            }
+
+            function renderNotificacoes(notificacoes) {
+                const list = document.getElementById('notificacoes-list');
+                list.innerHTML = '';
+                
+                if (notificacoes.length === 0) {
+                    list.innerHTML = '<p class="text-slate-500">Nenhuma notificação.</p>';
+                    return;
+                }
+
+                notificacoes.forEach(n => {
+                    const item = document.createElement('div');
+                    item.className = `p-3 rounded-lg text-sm ${n.lida ? 'bg-slate-50 text-slate-500' : 'bg-sky-50 text-sky-800'}`;
+                    item.innerHTML = `<p>${n.msg}</p>`;
+                    list.appendChild(item);
+                });
+            }
+            
+            function checkEmprestimoAtivo(emprestimos) {
+                const ativo = emprestimos.find(e => e.status === 'Ativo');
+                const ativoCard = document.getElementById('emprestimo-ativo-card'); 
+                
+                if (ativo) {
+                    ativoCard.classList.remove('hidden');
+
+                    document.getElementById('ativo-notebook').textContent = ativo.notebook;
+                    document.getElementById('ativo-patrimonio').textContent = ativo.notebookPatrimonio || 'N/A';
+                    document.getElementById('ativo-retirada').textContent = new Date(ativo.dataRetirada + 'T00:00:00').toLocaleDateString('pt-BR');
+                    document.getElementById('ativo-devolucao').textContent = new Date(ativo.dataDevolucao + 'T00:00:00').toLocaleDateString('pt-BR');
+                    
+                    const hoje = new Date();
+                    const dataDev = new Date(ativo.dataDevolucao + 'T00:00:00');
+                    const diffTime = dataDev - hoje;
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                    const tempoRestanteEl = document.getElementById('ativo-tempo-restante');
+                    if (diffDays > 1) {
+                        tempoRestanteEl.textContent = `${diffDays} dias`;
+                        tempoRestanteEl.className = "text-2xl font-bold text-sky-700";
+                    } else if (diffDays === 1) {
+                        tempoRestanteEl.textContent = `1 dia`;
+                        tempoRestanteEl.className = "text-2xl font-bold text-amber-600";
+                    } else {
+                        tempoRestanteEl.textContent = `Devolução Atrasada`;
+                        tempoRestanteEl.className = "text-2xl font-bold text-red-600";
+                    }
+
+                } else {
+                    ativoCard.classList.add('hidden');
+                }
+            }
+            
+            let emprestimoParaConfirmar = null;
+
+            function openTermoModal(emprestimo) {
+                emprestimoParaConfirmar = emprestimo;
+                document.getElementById('termo-nome-aluno').textContent = db.users[currentUser].nome;
+                document.getElementById('termo-nusp-aluno').textContent = currentUser;
+                // O notebook e patrimônio já foram atribuídos pelo admin (simulado)
+                document.getElementById('termo-notebook-info').textContent = `${emprestimo.notebook} (Patrimônio: ${emprestimo.notebookPatrimonio || 'N/A'})`;
+                document.getElementById('termo-aceite').checked = false;
+                document.getElementById('confirmar-emprestimo-btn').disabled = true;
+                termoModal.classList.add('active');
+            }
+
+            document.getElementById('termo-aceite').addEventListener('change', (e) => {
+                document.getElementById('confirmar-emprestimo-btn').disabled = !e.target.checked;
+            });
+
+            document.getElementById('termo-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const emprestimo = db.emprestimos[currentUser].find(em => em.id === emprestimoParaConfirmar.id);
+                if (emprestimo) {
+                    emprestimo.status = "Ativo";
+                    const hoje = new Date();
+                    emprestimo.dataRetirada = hoje.toISOString().split('T')[0];
+                    
+                    // Simula que o admin definiu o período (ex: pegando do 'periodo' original ou um padrão)
+                    const periodoEmprestimo = emprestimo.periodo || 30; // Default de 30 dias se não foi definido
+                    
+                    const dev_date = new Date(new Date().setDate(hoje.getDate() + periodoEmprestimo));
+                    emprestimo.dataDevolucao = dev_date.toISOString().split('T')[0];
+
+                    // Atualizar o status global do notebook
+                    const laptopInMock = mockLaptops.find(l => l.id === emprestimo.laptopId);
+                    if (laptopInMock) {
+                        laptopInMock.status = 'On Loan';
+                    }
+                }
+                alert('Termo assinado e empréstimo confirmado com sucesso!');
+                termoModal.classList.remove('active');
+                loadDashboard();
+            });
+
+        });
+    </script>
+
+</body>
+</html>

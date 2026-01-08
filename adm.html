@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestão de Empréstimo de Notebooks</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          }
+        }
+      }
+    </script>
+    <style>
+        /* Custom styles */
+        body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        /* ALTERADO: Estilo do canvas de assinatura */
+        #signature-pad { border: 2px dashed #cbd5e1; border-radius: 0.5rem; cursor: crosshair; touch-action: none; }
+        .nav-link.active { background-color: #e0f2fe; color: #0c4a6e; font-weight: 600; }
+        .page-section { transition: opacity 0.3s ease-in-out; }
+        
+        /* Modal styles */
+        .modal {
+            transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+        }
+        .modal.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .modal-content {
+            transition: transform 0.2s ease-in-out;
+            transform: scale(0.95);
+        }
+        .modal:not(.hidden) .modal-content {
+            transform: scale(1);
+        }
+        
+        /* Chat bubble styles */
+        .chat-bubble { max-width: 80%; width: fit-content; }
+        .chat-bubble-student { background-color: #f1f5f9; /* slate-100 / color: #334155; / slate-700 */ }
+        .chat-bubble-admin { background-color: #0369a1; /* sky-700 */ color: white; }
+
+        /* Style for disabled select option */
+        select option[disabled] {
+            color: #9ca3af; /* Tailwind gray-400 */
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="flex flex-col md:flex-row min-h-screen">
+        <!-- Sidebar Navigation -->
+        <aside class="w-full md:w-64 bg-white border-r border-slate-200">
+            <div class="p-4 border-b border-slate-200">
+                <h1 class="text-xl font-bold text-sky-800">NotebookLoan</h1>
+                <p class="text-xs text-slate-500">Gestão de Empréstimos de Notebooks</p>
+            </div>
+            <nav class="p-4 space-y-2">
+                <!-- Navigation links -->
+                <a href="#dashboard" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    Dashboard
+                </a>
+                <a href="#laptops" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="18" height="12" x="3" y="4" rx="2" ry="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+                    Notebooks
+                </a>
+                <a href="#registration" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Usuários
+                </a>
+                <a href="#history" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/><path d="M12 2v4"/><path d="M12 18v4"/></svg>
+                    Histórico
+                </a>
+                <a href="#reports" class="nav-link flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M17.5 17.5 14 14"/><path d="M3 3v18h18"/><path d="m14 9 3-3 3 3"/><path d="M3 14h4v4h4v-4h4v-4H7Z"/></svg>
+                    Relatórios
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+            
+            <!-- Management Dashboard Section -->
+            <section id="dashboard" class="page-section">
+                <h2 class="text-2xl font-bold mb-6">Dashboard do Administrador</h2>
+                
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Total de Notebooks</h3>
+                        <p id="card-total" class="text-3xl font-bold text-sky-700">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Notebooks Emprestados</h3>
+                        <p id="card-emprestados" class="text-3xl font-bold text-amber-600">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Notebooks Disponíveis</h3>
+                        <p id="card-disponiveis" class="text-3xl font-bold text-emerald-600">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Solicitações Pendentes</h3>
+                        <p id="card-pendentes" class="text-3xl font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Pendentes para Retirada</h3>
+                        <p id="card-aguardando-retirada" class="text-3xl font-bold text-purple-600">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 font-medium">Empréstimos Atrasados</h3>
+                        <p id="card-atrasados" class="text-3xl font-bold text-red-600">0</p>
+                    </div>
+                </div>
+
+                <!-- Pending Loans Table -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 mb-8">
+                    <h3 class="text-lg font-semibold mb-4">Empréstimos Pendentes</h3>
+                    
+                    <!-- Filtros da Tabela Pendentes -->
+                    <div class="flex flex-wrap gap-4 mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-pending-student" class="text-sm font-medium text-slate-600 block mb-1">Aluno</label>
+                            <input type="text" id="filter-pending-student" placeholder="Nome ou N° USP" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-pending-date" class="text-sm font-medium text-slate-600 block mb-1">Data Solicitação</label>
+                            <input type="date" id="filter-pending-date" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-sm text-slate-600">
+                                <tr>
+                                    <th class="p-3">Aluno</th>
+                                    <th class="p-3">Data da Solicitação</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pending-loans-body">
+                                <!-- Pending loans will be injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Active Loans Table -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-semibold mb-4">Empréstimos Ativos</h3>
+
+                    <!-- Filtros da Tabela Ativos -->
+                    <div class="flex flex-wrap gap-4 mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-active-student" class="text-sm font-medium text-slate-600 block mb-1">Aluno</label>
+                            <input type="text" id="filter-active-student" placeholder="Nome ou N° USP" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-active-status" class="text-sm font-medium text-slate-600 block mb-1">Status</label>
+                            <select id="filter-active-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                                <option value="">Todos</option>
+                                <option value="Em uso">Em uso</option>
+                                <option value="Atrasado">Atrasado</option>
+                                <option value="RETIRADA PENDENTE">Retirada Pendente</option>
+                            </select>
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-active-date" class="text-sm font-medium text-slate-600 block mb-1">Data Devolução</label>
+                            <input type="date" id="filter-active-date" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-sm text-slate-600">
+                                <tr>
+                                    <th class="p-3">Aluno</th>
+                                    <th class="p-3">Notebook</th>
+                                    <th class="p-3">Data de Retirada</th>
+                                    <th class="p-3">Data de Devolução</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="active-loans-body">
+                                <!-- Active loans will be injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Student Registration Section -->
+            <section id="registration" class="page-section hidden">
+                <h2 class="text-2xl font-bold mb-4">Gerenciamento de Usuários</h2>
+                <div class="mb-6">
+                    <button id="add-user-btn" class="bg-sky-700 text-white font-semibold py-2 px-4 rounded-lg hover:bg-sky-800 transition-colors flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        Adicionar Novo Usuário
+                    </button>
+                </div>
+
+                <!-- User List Table -->
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 mb-8">
+                    <h3 class="text-lg font-semibold mb-4">Usuários Cadastrados</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-sm text-slate-600">
+                                <tr>
+                                    <th class="p-3">Nome</th>
+                                    <th class="p-3">Número USP</th>
+                                    <th class="p-3">Função</th>
+                                    <th class="p-3 text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-list-body">
+                                <!-- User rows will be injected here by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add/Edit User Form Wrapper -->
+                <div id="user-form-wrapper" class="hidden">
+                    <div class="bg-white p-8 rounded-lg shadow-sm border border-slate-200 max-w-2xl mx-auto">
+                        <h3 class="text-xl font-bold mb-6">Adicionar Novo Usuário</h3>
+                        <form id="student-form" class="space-y-6">
+                            <div>
+                                <label for="studentName" class="block text-sm font-medium text-slate-700 mb-1">Nome Completo</label>
+                                <input type="text" id="studentName" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                            <div>
+                                <label for="studentId" class="block text-sm font-medium text-slate-700 mb-1">Número USP</label>
+                                <input type="text" id="studentId" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                            <div>
+                                <label for="studentEmail" class="block text-sm font-medium text-slate-700 mb-1">E-mail Institucional</label>
+                                <input type="email" id="studentEmail" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                            <div>
+                                <label for="userRole" class="block text-sm font-medium text-slate-700 mb-1">Função</label>
+                                <select id="userRole" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                                    <option value="Aluno">Aluno</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                            </div>
+                            <div class="pt-2 flex gap-4">
+                                <button type="button" id="cancel-form-btn" class="w-full bg-slate-200 text-slate-800 font-semibold py-3 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                                <button type="submit" class="w-full bg-sky-700 text-white font-semibold py-3 px-4 rounded-lg hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 transition-colors">Salvar Usuário</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Laptop Management Section (LAYOUT DE CARTÕES) -->
+            <section id="laptops" class="page-section hidden">
+                <h2 class="text-2xl font-bold mb-6">Gerenciamento de Notebooks</h2>
+                
+                <!-- Formulário de Registro de Notebook (Escondido) -->
+                <div id="laptop-form-wrapper" class="hidden mb-8">
+                    <div class="bg-white p-8 rounded-lg shadow-sm border border-slate-200 max-w-2xl mx-auto">
+                        <h3 class="text-xl font-bold mb-6">Registrar Novo Notebook</h3>
+                        <form id="laptop-form" class="space-y-6">
+                            <div>
+                                <label for="laptopPatrimonio" class="block text-sm font-medium text-slate-700 mb-1">Número de Patrimônio (Único)</label>
+                                <input type="text" id="laptopPatrimonio" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: USP-12345">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label for="laptopMarca" class="block text-sm font-medium text-slate-700 mb-1">Marca</label>
+                                    <input type="text" id="laptopMarca" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: Dell">
+                                </div>
+                                <div>
+                                    <label for="laptopModelo" class="block text-sm font-medium text-slate-700 mb-1">Modelo</label>
+                                    <input type="text" id="laptopModelo" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: XPS 13">
+                                </div>
+                            </div>
+                            <div>
+                                <label for="laptopSpecs" class="block text-sm font-medium text-slate-700 mb-1">Especificações (Opcional)</label>
+                                <input type="text" id="laptopSpecs" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Ex: Intel i7, 16GB RAM, 512GB SSD">
+                            </div>
+                            <div>
+                                <label for="laptopStatus" class="block text-sm font-medium text-slate-700 mb-1">Status Inicial</label>
+                                <select id="laptopStatus" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                                    <option value="Available" selected>Disponível</option>
+                                    <option value="Maintenance">Em Manutenção</option>
+                                </select>
+                            </div>
+                            <div class="pt-2 flex gap-4">
+                                <button type="button" id="cancel-laptop-form-btn" class="w-full bg-slate-200 text-slate-800 font-semibold py-3 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                                <button type="submit" class="w-full bg-sky-700 text-white font-semibold py-3 px-4 rounded-lg hover:bg-sky-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 transition-colors">Salvar Notebook</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="mb-4 relative">
+                    <input type="text" id="laptop-search" placeholder="Buscar por Nº Patrimônio..." class="w-full px-4 py-2 pl-10 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+
+                <!-- Filtros da Aba Notebooks -->
+                <div class="flex flex-wrap gap-4 mb-6 p-4 bg-white rounded-lg border border-slate-200 shadow-sm">
+                    <div class="flex-1 min-w-[150px]">
+                        <label for="filter-laptop-status" class="text-sm font-medium text-slate-600 block mb-1">Status</label>
+                        <select id="filter-laptop-status" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            <option value="">Todos</option>
+                            <option value="Available">Disponível</option>
+                            <option value="On Loan">Emprestado</option>
+                            <option value="Maintenance">Manutenção</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label for="filter-laptop-marca" class="text-sm font-medium text-slate-600 block mb-1">Marca</label>
+                        <select id="filter-laptop-marca" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                            <option value="">Todas</option>
+                            <!-- Marcas serão populadas por JS se necessário, mas para mock podem ser estáticas -->
+                            <option value="Dell">Dell</option>
+                            <option value="Apple">Apple</option>
+                            <option value="Lenovo">Lenovo</option>
+                            <option value="HP">HP</option>
+                            <option value="Asus">Asus</option>
+                            <option value="Acer">Acer</option>
+                            <option value="Microsoft">Microsoft</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label for="filter-laptop-model" class="text-sm font-medium text-slate-600 block mb-1">Modelo</label>
+                        <input type="text" id="filter-laptop-model" placeholder="Ex: XPS 13" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    </div>
+                </div>
+
+                <!-- Laptop Grid Container -->
+                <div id="laptop-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Laptop cards will be injected here by JavaScript -->
+                </div>
+            </section>
+
+
+            <!-- Digital Signature Section -->
+            <section id="signature" class="page-section hidden">
+                <h2 class="text-2xl font-bold mb-6">Termo de Empréstimo</h2>
+                <div class="bg-white p-8 rounded-lg shadow-sm border border-slate-200 max-w-3xl mx-auto">
+                    <h3 class="text-lg font-semibold mb-2">Contrato de Responsabilidade</h3>
+                    <div class="prose prose-sm max-w-none h-48 overflow-y-auto border border-slate-200 rounded-lg p-4 bg-slate-50 mb-6">
+                        <p>Eu, <span id="borrower-name" class="font-semibold">[Nome do Aluno]</span>, matrícula <span id="borrower-id" class="font-semibold">[Matrícula]</span>, declaro que recebi o notebook modelo <span id="borrower-laptop" class="font-semibold">[Modelo do Notebook]</span> em perfeitas condições de uso.</p>
+                        <p>Comprometo-me a zelar pelo equipamento, utilizando-o de forma adequada e exclusively para fins acadêmicos. Fico ciente de que sou responsável por quaisquer danos, perda ou roubo do equipamento durante o período de empréstimo.</p>
+                        <p>A devolução deverá ser feita até a data estipulada, <strong>respeitando o prazo máximo de 1 (um) semestre letivo</strong>, conforme definido pela comissão responsável. O não cumprimento do prazo implicará em sanções previstas no regulamento da instituição.</p>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Assine no campo abaixo:</label>
+                        <!-- ALTERADO: Canvas agora tem largura responsiva e altura fixa -->
+                        <canvas id="signature-pad" class="w-full h-[200px] bg-white"></canvas>
+                    </div>
+                    <div class="flex items-center justify-end gap-4 mt-6">
+                        <button id="clear-signature" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Limpar</button>
+                        <button id="save-signature" class="bg-emerald-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-emerald-700 transition-colors">Confirmar Assinatura</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Seção de Histórico de Empréstimos -->
+            <section id="history" class="page-section hidden">
+                <h2 class="text-2xl font-bold mb-6">Histórico de Empréstimos</h2>
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-semibold mb-4">Empréstimos Concluídos</h3>
+                    
+                    <!-- Filtros -->
+                    <div class="flex flex-wrap gap-4 mb-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-history-student" class="text-sm font-medium text-slate-600 block mb-1">Aluno</label>
+                            <input type="text" id="filter-history-student" placeholder="Nome ou N° USP" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-history-notebook" class="text-sm font-medium text-slate-600 block mb-1">Notebook</label>
+                            <input type="text" id="filter-history-notebook" placeholder="Patrimônio" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                        <div class="flex-1 min-w-[150px]">
+                            <label for="filter-history-date" class="text-sm font-medium text-slate-600 block mb-1">Período</label>
+                            <input type="date" id="filter-history-date" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-sm text-slate-600">
+                                <tr>
+                                    <th class="p-3">Aluno</th>
+                                    <th class="p-3">Notebook</th>
+                                    <th class="p-3">Data de Retirada</th>
+                                    <th class="p-3">Data de Devolução</th>
+                                    <th class="p-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-loans-body">
+                                <!-- History loans will be injected by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reporting Section -->
+            <section id="reports" class="page-section hidden">
+                <h2 class="text-2xl font-bold mb-6">Relatórios de Utilização</h2>
+                <div class="bg-white p-8 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="font-semibold text-lg mb-4">Status da Frota de Notebooks</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4">
+                            <span class="w-28 text-sm font-medium text-slate-600">Disponíveis</span>
+                            <div class="w-full bg-slate-200 rounded-full h-6">
+                                <div id="report-bar-disponiveis" class="bg-emerald-500 h-6 rounded-full flex items-center justify-center text-white text-sm font-bold" style="width: 0%;">0</div>
+                            </div>
+                        </div>
+                         <div class="flex items-center gap-4">
+                            <span class="w-28 text-sm font-medium text-slate-600">Emprestados</span>
+                            <div class="w-full bg-slate-200 rounded-full h-6">
+                                <div id="report-bar-emprestados" class="bg-amber-500 h-6 rounded-full flex items-center justify-center text-white text-sm font-bold" style="width: 0%;">0</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="w-28 text-sm font-medium text-slate-600">Total</span>
+                            <div class="w-full bg-slate-200 rounded-full h-6">
+                                <div id="report-bar-total" class="bg-sky-700 h-6 rounded-full flex items-center justify-center text-white text-sm font-bold" style="width: 100%;">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-8 border-t border-slate-200 pt-6">
+                         <h3 class="font-semibold text-lg mb-4">Empréstimos por Mês</h3>
+                         <div class="flex items-end h-40 space-x-4">
+                            <div class="flex-1 flex flex-col items-center justify-end">
+                                <div class="bg-sky-500 w-3/4" style="height: 60%;"></div>
+                                <span class="text-xs mt-2 text-slate-500">Ago</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center justify-end">
+                                <div class="bg-sky-500 w-3/4" style="height: 85%;"></div>
+                                <span class="text-xs mt-2 text-slate-500">Set</span>
+                            </div>
+                            <div class="flex-1 flex flex-col items-center justify-end">
+                                <div class="bg-sky-500 w-3/4" style="height: 75%;"></div>
+                                <span class="text-xs mt-2 text-slate-500">Out</span>
+                            </div>
+                         </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- A simple alert/toast for feedback -->
+            <div id="toast" class="fixed bottom-5 right-5 bg-emerald-500 text-white py-3 px-5 rounded-lg shadow-xl opacity-0 translate-y-10 transition-all duration-300">
+                Ação realizada com sucesso!
+            </div>
+        </main>
+    </div>
+    
+    <!-- MODALS -->
+
+    <!-- MODAL DE DETALHES -->
+    <div id="details-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-2xl rounded-lg shadow-xl relative flex flex-col max-h-[90vh]"> 
+            <div class="flex items-center justify-between bg-slate-50 border-b border-slate-200 p-6 relative flex-shrink-0">
+                 <h3 class="text-xl font-bold text-slate-800">Detalhes do Empréstimo</h3>
+                 <button id="close-details-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors z-10 absolute top-4 right-4"> 
+                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto">
+                <div class="p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-3">
+                            <div class="flex-shrink-0 w-10 h-10 bg-sky-100 text-sky-700 rounded-lg flex items-center justify-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-slate-700">Dados do Aluno</h4>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-slate-500">Nome</label>
+                                <p id="details-aluno-nome" class="font-medium text-slate-800">--</p>
+                            </div>
+                            <div>
+                                <label class="text-sm text-slate-500">Número USP</label>
+                                <p id="details-aluno-ra" class="font-medium text-slate-800">--</p>
+                            </div>
+                            <div>
+                                <label class="text-sm text-slate-500">E-mail Institucional</label>
+                                <p id="details-aluno-email" class="font-medium text-slate-800">--</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-3">
+                            <div class="flex-shrink-0 w-10 h-10 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center">
+                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="18" height="12" x="3" y="4" rx="2" ry="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+                            </div>
+                            <h4 class="text-lg font-semibold text-slate-700">Informações do Notebook</h4>
+                        </div>
+                         <div class="space-y-4">
+                            <div>
+                                <label class="text-sm text-slate-500">Equipamento</label>
+                                <p id="details-notebook-modelo" class="font-medium text-slate-800">--</p>
+                            </div>
+                            <div>
+                                <label class="text-sm text-slate-500">Nº de Patrimônio</label>
+                                <p id="details-notebook-patrimonio" class="font-medium text-slate-800">--</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="p-6 md:p-8 pt-0 md:pt-0 space-y-6">
+                    <div id="details-obs-wrapper" class="space-y-3">
+                        <h4 class="text-md font-semibold text-slate-600 border-t border-slate-200 pt-6">Observações da Retirada</h4>
+                        <p id="details-notebook-obs" class="font-medium text-slate-700 bg-slate-50 p-3 rounded-lg text-sm">--</p>
+                    </div>
+                    <div id="details-history-wrapper" class="space-y-3">
+                        <h4 class="text-md font-semibold text-slate-600 border-t border-slate-200 pt-6">Histórico de Comunicação</h4>
+                        <div id="details-historico" class="h-32 overflow-y-auto bg-slate-50 p-3 rounded-lg border border-slate-200 text-sm space-y-2">
+                            <!-- History items will be injected here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chat/Communication Modal -->
+    <div id="chat-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-lg shadow-xl relative flex flex-col" style="height: 600px;">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200">
+                <h3 class="text-xl font-bold text-slate-800">Comunicação</h3>
+                <button id="close-chat-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            
+            <div id="chat-history" class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50">
+                <!-- Chat messages will be injected here -->
+            </div>
+            
+            <div class="p-4 border-t border-slate-200 bg-white">
+                <div class="flex gap-2">
+                    <input type="text" id="chat-message-input" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" placeholder="Digite sua mensagem...">
+                    <button id="send-chat-btn" class="bg-sky-700 text-white w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-lg hover:bg-sky-800 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 -mr-0.5 mt-0.5"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-center gap-3">
+                <button id="deny-btn" class="bg-red-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-red-700 transition-colors">
+                    Negar Pedido
+                </button>
+                <button id="approve-btn" class="bg-emerald-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-emerald-700 transition-colors">
+                    Aprovar e Atribuir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Atribuir Notebook -->
+    <div id="assign-notebook-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-lg shadow-xl relative">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200">
+                <h3 class="text-xl font-bold text-slate-800">Atribuir Notebook</h3>
+                <button id="close-assign-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-slate-600">O pedido foi aprovado. Selecione um notebook disponível para atribuir a este aluno.</p>
+                <div>
+                    <label for="assign-notebook-select" class="block text-sm font-medium text-slate-700 mb-1">Notebooks Disponíveis</label>
+                    <select id="assign-notebook-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                        <option value="" disabled selected>Carregando...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-center gap-3">
+                 <button type="button" id="cancel-assignment-btn" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                 <button id="confirm-assignment-btn" class="bg-emerald-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-emerald-700 transition-colors">
+                    Confirmar Atribuição
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal CONFIRMAR RETIRADA (Observações) -->
+    <div id="pickup-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-lg shadow-xl relative">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200">
+                <h3 class="text-xl font-bold text-slate-800">Confirmar Retirada</h3>
+                <button id="close-pickup-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-slate-600">Assinatura salva! Defina a data de devolução e adicione observações (opcional).</p>
+                <!-- NOVO CAMPO: Data de Devolução -->
+                <div>
+                    <label for="pickup-return-date" class="block text-sm font-medium text-slate-700 mb-1">Data de Devolução</label>
+                    <input type="date" id="pickup-return-date" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                </div>
+                <div>
+                    <label for="pickup-observations" class="block text-sm font-medium text-slate-700 mb-1">Observações da Retirada</label>
+                    <textarea id="pickup-observations" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" rows="3" placeholder="Ex: Entregue com carregador e mouse. Pequeno risco na tampa..."></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-center gap-3">
+                 <button type="button" id="cancel-pickup-btn" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                 <button id="confirm-pickup-btn" class="bg-emerald-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-emerald-700 transition-colors">
+                     Concluir Retirada
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOVO MODAL: Registrar Devolução -->
+    <div id="return-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-lg shadow-xl relative">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200">
+                <h3 class="text-xl font-bold text-slate-800">Registrar Devolução</h3>
+                <button id="close-return-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-slate-600">Confirme a devolução do equipamento e atualize seu status.</p>
+                <div>
+                    <label for="return-status-select" class="block text-sm font-medium text-slate-700 mb-1">Status do Equipamento</label>
+                    <select id="return-status-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                        <option value="Available" selected>Devolvido (OK)</option>
+                        <option value="Maintenance">Devolvido com Avaria (Manutenção)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="return-observations" class="block text-sm font-medium text-slate-700 mb-1">Observações da Devolução (Obrigatório se avariado)</label>
+                    <textarea id="return-observations" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" rows="3" placeholder="Ex: Tela com risco, carregador com mau contato..."></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-center gap-3">
+                 <button type="button" id="cancel-return-btn" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                 <button id="confirm-return-btn" class="bg-emerald-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-emerald-700 transition-colors">
+                     Confirmar Devolução
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: HISTÓRICO DE MANUTENÇÃO -->
+     <div id="maintenance-history-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-xl rounded-lg shadow-xl relative flex flex-col max-h-[70vh]">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200 flex-shrink-0">
+                <h3 class="text-xl font-bold text-slate-800">Histórico de Manutenção</h3>
+                <button id="close-maintenance-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+                <div class="mb-4 pb-4 border-b border-slate-200">
+                     <p class="text-sm text-slate-500">Equipamento: <strong id="history-laptop-model" class="text-slate-700">--</strong></p>
+                     <p class="text-sm text-slate-500">Nº Patrimônio: <strong id="history-laptop-patrimonio" class="text-slate-700">--</strong></p>
+                </div>
+                <div id="maintenance-history-list" class="space-y-3 text-sm">
+                    <!-- Histórico será injetado aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOVO MODAL: Editar Status do Notebook -->
+    <div id="edit-laptop-modal" class="modal hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-lg rounded-lg shadow-xl relative">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200">
+                <h3 class="text-xl font-bold text-slate-800">Editar Status do Notebook</h3>
+                <button id="close-edit-laptop-modal" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-slate-600">Patrimônio: <strong id="edit-laptop-patrimonio" class="text-slate-800">--</strong></p>
+                <div>
+                    <label for="edit-laptop-status-select" class="block text-sm font-medium text-slate-700 mb-1">Status do Equipamento</label>
+                    <select id="edit-laptop-status-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500">
+                        <option value="Available">Disponível</option>
+                        <option value="Maintenance">Em Manutenção</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit-laptop-notes" class="block text-sm font-medium text-slate-700 mb-1">Nota (Obrigatório se mover para Manutenção)</label>
+                    <textarea id="edit-laptop-notes" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-sky-500 focus:border-sky-500" rows="3" placeholder="Ex: Enviado para troca de bateria, limpeza interna..."></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-center gap-3">
+                 <button type="button" id="cancel-edit-laptop-btn" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg hover:bg-slate-300 transition-colors">Cancelar</button>
+                 <button id="confirm-edit-laptop-btn" class="bg-emerald-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-emerald-700 transition-colors">
+                     Salvar Alterações
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- MOCK DATA ---
+            let mockLaptops = [
+                { id: 'nb001', marca: 'Dell', model: 'XPS 13', specs: 'Intel i7, 16GB RAM, 512GB SSD', status: 'Available', img: 'https://placehold.co/600x400/e2e8f0/334155?text=Dell+XPS', patrimonio: 'USP-12345', maintenanceHistory: [] },
+                { id: 'nb002', marca: 'Apple', model: 'MacBook Air M1', specs: 'Apple M1, 8GB RAM, 256GB SSD', status: 'Available', img: 'https://placehold.co/600x400/e2e8f0/334155?text=MacBook', patrimonio: 'USP-12346', maintenanceHistory: [] },
+                { id: 'nb003', marca: 'Lenovo', model: 'ThinkPad T14', specs: 'Intel i5, 16GB RAM, 512GB SSD', status: 'On Loan', img: 'https://placehold.co/600x400/e2e8f0/334155?text=ThinkPad', patrimonio: 'USP-12347', maintenanceHistory: [{date: '10/08/2025', description: 'Limpeza interna e troca de pasta térmica.'}] },
+                { id: 'nb004', marca: 'HP', model: 'Spectre x360', specs: 'Intel i7, 16GB RAM, 1TB SSD', status: 'Available', img: 'https://placehold.co/600x400/e2e8f0/334155?text=HP+Spectre', patrimonio: 'USP-12348', maintenanceHistory: [] },
+                { id: 'nb005', marca: 'Asus', model: 'Zenbook 14', specs: 'AMD Ryzen 7, 16GB RAM, 512GB SSD', status: 'Maintenance', img: 'https://placehold.co/600x400/e2e8f0/334155?text=Asus', patrimonio: 'USP-12349', maintenanceHistory: [{date: '20/10/2025', description: 'Troca de tela (display quebrado).'}] },
+                { id: 'nb006', marca: 'Dell', model: 'Latitude 5420', specs: 'Intel i5, 8GB RAM, 256GB SSD', status: 'Available', img: 'https://placehold.co/600x400/e2e8f0/334155?text=Dell+Latitude', patrimonio: 'USP-12350', maintenanceHistory: [] },
+                { id: 'nb007', marca: 'Acer', model: 'Swift 3', specs: 'AMD Ryzen 5, 8GB RAM, 512GB SSD', status: 'Available', img: 'https://placehold.co/600x400/e2e8f0/334155?text=Acer+Swift', patrimonio: 'USP-12351', maintenanceHistory: [] },
+                { id: 'nb008', marca: 'Microsoft', model: 'Surface Laptop 4', specs: 'Intel i5, 8GB RAM, 256GB SSD', status: 'On Loan', img: 'https://placehold.co/600x400/e2e8f0/334155?text=Surface', patrimonio: 'USP-12352', maintenanceHistory: [{date: '01/09/2025', description: 'Atualização de BIOS e drivers.'}, {date: '15/07/2025', description: 'Formatação e reinstalação do sistema operacional.'}] },
+            ];
+
+            const mockUsers = [
+                { id: '123456', name: 'Admin Principal', email: 'admin@usp.br', role: 'Admin' },
+                { id: '789012', name: 'Mariana Lima', email: 'mari.lima@usp.br', role: 'Aluno' },
+                { id: '345678', name: 'Pedro Alves', email: 'pedro.alves@usp.br', role: 'Aluno' },
+                { id: '901234', name: 'Ana Silva', email: 'ana.silva@usp.br', role: 'Aluno' },
+                { id: '567890', name: 'Bruno Costa', email: 'bruno.costa@usp.br', role: 'Aluno' },
+            ];
+            
+            const dateHelper = (days) => {
+                const date = new Date();
+                date.setDate(date.getDate() + days);
+                return date.toLocaleDateString('pt-BR');
+            };
+
+            let mockActiveLoans = [
+                { id: 'L001', userId: '901234', laptopId: 'nb003', dataRetirada: dateHelper(-5), dataDevolucao: '15/04/2026', status: 'Em uso', obs: 'Retirado com carregador e mouse.', historico: [{ sender: 'Admin', text: 'Empréstimo aprovado e retirado.', date: dateHelper(-5) }] },
+                { id: 'L002', userId: '567890', laptopId: 'nb008', dataRetirada: dateHelper(-20), dataDevolucao: dateHelper(-5), status: 'Atrasado', obs: 'Carregador paralelo.', historico: [{ sender: 'Admin', text: 'Empréstimo aprovado e retirado.', date: dateHelper(-20) }] },
+            ];
+
+            let mockPendingLoans = [
+                { id: 'P001', userId: '789012', dataSolicitacao: dateHelper(0), status: 'Pendente', chatHistory: [{ sender: 'Aluno', text: 'Olá, preciso do notebook para meu TCC.', date: dateHelper(0) }] },
+                { id: 'P002', userId: '345678', dataSolicitacao: dateHelper(-1), status: 'Pendente', chatHistory: [{ sender: 'Aluno', text: 'Solicito um notebook para um projeto de design.', date: dateHelper(-1) }, { sender: 'Admin', text: 'Por favor, aguarde a análise.', date: dateHelper(0) }] },
+            ];
+
+            let mockCompletedLoans = [
+                 { id: 'C001', userId: '345678', laptopId: 'nb001', dataRetirada: dateHelper(-60), dataDevolucao: dateHelper(-30), status: 'Concluído' },
+                 { id: 'C002', userId: '789012', laptopId: 'nb004', dataRetirada: dateHelper(-50), dataDevolucao: dateHelper(-20), status: 'Concluído' },
+            ];
+
+            // --- UI ELEMENTS ---
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.page-section');
+            const toast = document.getElementById('toast');
+            const dashboardSection = document.getElementById('dashboard');
+            const laptopsSection = document.getElementById('laptops');
+            const signatureSection = document.getElementById('signature');
+            
+            // Details Modal
+            const detailsModal = document.getElementById('details-modal');
+            const closeDetailsModalBtn = document.getElementById('close-details-modal');
+            const detailsObsWrapper = document.getElementById('details-obs-wrapper');
+            const detailsHistoryWrapper = document.getElementById('details-history-wrapper');
+
+            // Chat Modal
+            const chatModal = document.getElementById('chat-modal');
+            const closeChatModalBtn = document.getElementById('close-chat-modal');
+            const chatHistoryContainer = document.getElementById('chat-history');
+            const chatMessageInput = document.getElementById('chat-message-input');
+            const sendChatBtn = document.getElementById('send-chat-btn');
+            const approveBtn = document.getElementById('approve-btn');
+            const denyBtn = document.getElementById('deny-btn');
+
+            // Assign Notebook Modal
+            const assignNotebookModal = document.getElementById('assign-notebook-modal');
+            const closeAssignModalBtn = document.getElementById('close-assign-modal');
+            const assignNotebookSelect = document.getElementById('assign-notebook-select');
+            const cancelAssignmentBtn = document.getElementById('cancel-assignment-btn');
+            const confirmAssignmentBtn = document.getElementById('confirm-assignment-btn');
+
+            // Pickup Modal (Observações)
+            const pickupModal = document.getElementById('pickup-modal');
+            const closePickupModalBtn = document.getElementById('close-pickup-modal');
+            const cancelPickupBtn = document.getElementById('cancel-pickup-btn');
+            const confirmPickupBtn = document.getElementById('confirm-pickup-btn');
+            const pickupObservations = document.getElementById('pickup-observations');
+
+            // NOVO: Return Modal
+            const returnModal = document.getElementById('return-modal');
+            const closeReturnModalBtn = document.getElementById('close-return-modal');
+            const cancelReturnBtn = document.getElementById('cancel-return-btn');
+            const confirmReturnBtn = document.getElementById('confirm-return-btn');
+            const returnStatusSelect = document.getElementById('return-status-select');
+            const returnObservations = document.getElementById('return-observations');
+
+            // Maintenance History Modal
+            const maintenanceHistoryModal = document.getElementById('maintenance-history-modal');
+            const closeMaintenanceModalBtn = document.getElementById('close-maintenance-modal');
+            const historyLaptopModel = document.getElementById('history-laptop-model');
+            const historyLaptopPatrimonio = document.getElementById('history-laptop-patrimonio');
+            const maintenanceHistoryList = document.getElementById('maintenance-history-list');
+
+            // NOVO: Edit Laptop Modal
+            const editLaptopModal = document.getElementById('edit-laptop-modal');
+            const closeEditLaptopModalBtn = document.getElementById('close-edit-laptop-modal');
+            const cancelEditLaptopBtn = document.getElementById('cancel-edit-laptop-btn');
+            const confirmEditLaptopBtn = document.getElementById('confirm-edit-laptop-btn');
+            const editLaptopPatrimonio = document.getElementById('edit-laptop-patrimonio');
+            const editLaptopStatusSelect = document.getElementById('edit-laptop-status-select');
+            const editLaptopNotes = document.getElementById('edit-laptop-notes');
+
+            // Laptop Management
+            const laptopFormWrapper = document.getElementById('laptop-form-wrapper');
+            const laptopForm = document.getElementById('laptop-form');
+            const cancelLaptopFormBtn = document.getElementById('cancel-laptop-form-btn');
+            const laptopGridContainer = document.getElementById('laptop-grid-container');
+
+            // Signature Pad
+            const signaturePad = document.getElementById('signature-pad');
+            const clearSignatureBtn = document.getElementById('clear-signature');
+            const saveSignatureBtn = document.getElementById('save-signature');
+            
+            // NOVO: Filtros
+            const filters = {
+                pendingStudent: document.getElementById('filter-pending-student'),
+                pendingDate: document.getElementById('filter-pending-date'),
+                activeStudent: document.getElementById('filter-active-student'),
+                activeStatus: document.getElementById('filter-active-status'),
+                activeDate: document.getElementById('filter-active-date'),
+                historyStudent: document.getElementById('filter-history-student'),
+                historyNotebook: document.getElementById('filter-history-notebook'),
+                historyDate: document.getElementById('filter-history-date'),
+                laptopSearch: document.getElementById('laptop-search'),
+                laptopStatus: document.getElementById('filter-laptop-status'),
+                laptopMarca: document.getElementById('filter-laptop-marca'),
+                laptopModel: document.getElementById('filter-laptop-model'),
+            };
+
+
+            // --- CORE APP LOGIC ---
+
+            const showToast = (message, type = 'success') => {
+                toast.textContent = message;
+                toast.className = `fixed bottom-5 right-5 text-white py-3 px-5 rounded-lg shadow-xl transition-all duration-300 ${type === 'success' ? 'bg-emerald-500' : 'bg-red-500'} opacity-100 translate-y-0`;
+                setTimeout(() => {
+                    toast.className = toast.className.replace('opacity-100 translate-y-0', 'opacity-0 translate-y-10');
+                }, 3000);
+            };
+
+            const navigateTo = (hash) => {
+                sections.forEach(section => {
+                    if (`#${section.id}` === hash) {
+                        section.classList.remove('hidden', 'opacity-0');
+                    } else {
+                        section.classList.add('hidden', 'opacity-0');
+                    }
+                });
+                
+                navLinks.forEach(link => {
+                    if (link.getAttribute('href') === hash) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+                window.location.hash = hash;
+            };
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetHash = e.currentTarget.getAttribute('href');
+                    if (targetHash && targetHash !== '#') {
+                        navigateTo(targetHash);
+                    }
+                });
+            });
+
+            const initialHash = window.location.hash || '#dashboard';
+            navigateTo(initialHash);
+
+
+            // --- SECTION-SPECIFIC LOGIC ---
+            
+            // --- Summary Cards Update ---
+            const updateSummaryCards = () => {
+                const total = mockLaptops.length;
+                const emprestados = mockLaptops.filter(l => l.status === 'On Loan').length; 
+                const aguardando = mockActiveLoans.filter(l => l.status === 'RETIRADA PENDENTE').length;
+                const pendentes = mockPendingLoans.length;
+                const disponiveis = mockLaptops.filter(l => l.status === 'Available').length;
+                const atrasados = mockActiveLoans.filter(l => l.status === 'Atrasado').length;
+
+                document.getElementById('card-total').textContent = total;
+                document.getElementById('card-emprestados').textContent = emprestados;
+                document.getElementById('card-disponiveis').textContent = disponiveis;
+                document.getElementById('card-pendentes').textContent = pendentes;
+                document.getElementById('card-aguardando-retirada').textContent = aguardando;
+                document.getElementById('card-atrasados').textContent = atrasados;
+                
+                const reportTotal = document.getElementById('report-bar-total');
+                const reportDisponiveis = document.getElementById('report-bar-disponiveis');
+                const reportEmprestados = document.getElementById('report-bar-emprestados');
+
+                if (reportTotal) {
+                    reportTotal.textContent = total;
+                    const percDisponiveis = total > 0 ? ((disponiveis / total) * 100).toFixed(0) : 0;
+                    reportDisponiveis.style.width = `${percDisponiveis}%`;
+                    reportDisponiveis.textContent = disponiveis;
+                    const percEmprestados = total > 0 ? ((emprestados / total) * 100).toFixed(0) : 0;
+                    reportEmprestados.style.width = `${percEmprestados}%`;
+                    reportEmprestados.textContent = emprestados;
+                }
+            };
+
+            // --- Dashboard Logic ---
+            const activeLoansBody = document.getElementById('active-loans-body');
+            const pendingLoansBody = document.getElementById('pending-loans-body');
+            const historyLoansBody = document.getElementById('history-loans-body');
+
+            const getStatusBadge = (status) => {
+                const statuses = {
+                    'Em uso': 'bg-amber-100 text-amber-800',
+                    'Atrasado': 'bg-red-100 text-red-800',
+                    'Pendente': 'bg-blue-100 text-blue-800',
+                    'Aprovado': 'bg-emerald-100 text-emerald-800',
+                    'Negado': 'bg-slate-100 text-slate-800',
+                    'RETIRADA PENDENTE': 'bg-purple-100 text-purple-800',
+                    'Available': 'bg-emerald-100 text-emerald-800',
+                    'On Loan': 'bg-amber-100 text-amber-800',
+                    'Maintenance': 'bg-slate-100 text-slate-800',
+                    'Concluído': 'bg-gray-100 text-gray-800',
+                    'Concluído (Avaria)': 'bg-yellow-100 text-yellow-800',
+                };
+                const displayStatus = status === 'Available' ? 'Disponível' : 
+                                      status === 'On Loan' ? 'Emprestado' : 
+                                      status === 'Maintenance' ? 'Manutenção' : status;
+                return `<span class="text-xs font-medium px-2.5 py-0.5 rounded-full ${statuses[status] || 'bg-slate-100'}">${displayStatus}</span>`;
+            };
+
+            // --- RENDER FUNCTIONS (COM FILTROS) ---
+
+            const renderActiveLoans = () => {
+                // NOVO: Lógica de Filtro
+                const studentFilter = filters.activeStudent.value.toLowerCase();
+                const statusFilter = filters.activeStatus.value;
+                const dateFilter = filters.activeDate.value; // Formato YYYY-MM-DD
+
+                const filteredLoans = mockActiveLoans.filter(loan => {
+                    const user = mockUsers.find(u => u.id === loan.userId);
+                    const studentMatch = studentFilter ? (user?.name.toLowerCase().includes(studentFilter) || user?.id.includes(studentFilter)) : true;
+                    const statusMatch = statusFilter ? loan.status === statusFilter : true;
+                    
+                    let dateMatch = true;
+                    if (dateFilter && loan.dataDevolucao !== '-') {
+                        const loanReturnDate = new Date(loan.dataDevolucao.split('/').reverse().join('-')).toISOString().split('T')[0];
+                        dateMatch = loanReturnDate === dateFilter;
+                    } else if (dateFilter && loan.dataDevolucao === '-') {
+                        dateMatch = false; // Não corresponde se estiver filtrando por data e a data for '-'
+                    }
+
+                    return studentMatch && statusMatch && dateMatch;
+                });
+
+                activeLoansBody.innerHTML = '';
+                if (filteredLoans.length === 0) {
+                    activeLoansBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-500">Nenhum empréstimo ativo (ou correspondente ao filtro) no momento.</td></tr>';
+                    return;
+                }
+                
+                filteredLoans.forEach(loan => {
+                    const user = mockUsers.find(u => u.id === loan.userId);
+                    const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+
+                    let acoesBtn = '';
+                    if (loan.status === 'RETIRADA PENDENTE') {
+                        // ALTERADO: Botão "Confirmar Retirada" com novo estilo (menos agressivo)
+                        acoesBtn = `<button data-loan-id="${loan.id}" class="open-signature-btn text-sm bg-emerald-100 text-emerald-700 font-semibold py-1 px-3 rounded-lg hover:bg-emerald-200 transition-colors">Confirmar Retirada</button>`;
+                    } else if (loan.status === 'Em uso' || loan.status === 'Atrasado') {
+                        // ALTERADO: Botão "Registrar Devolução" com novo estilo (menos agressivo)
+                        const returnBtn = `<button data-loan-id="${loan.id}" class="open-return-modal-btn text-sm bg-blue-100 text-blue-700 font-semibold py-1 px-3 rounded-lg hover:bg-blue-200 transition-colors">Registrar Devolução</button>`;
+                        // ADICIONADO: Botão "Ver Detalhes" mantido ao lado de "Registrar Devolução"
+                        const detailsBtn = `<button data-loan-id="${loan.id}" class="view-details-btn text-sky-700 hover:underline text-sm font-medium">Ver Detalhes</button>`;
+                        // Coloca os dois botões em um flex container - ORDEM AJUSTADA
+                        acoesBtn = `<div class="flex items-center gap-3">${detailsBtn}${returnBtn}</div>`;
+                    } else {
+                        // Fallback (mantém "Ver Detalhes" para outros casos)
+                        acoesBtn = `<button data-loan-id="${loan.id}" class="view-details-btn text-sky-700 hover:underline text-sm font-medium">Ver Detalhes</button>`;
+                    }
+
+                    const row = `
+                        <tr class="border-b border-slate-200">
+                            <td class="p-3">${user?.name || 'N/A'}</td>
+                            <td class="p-3">${laptop?.marca || ''} ${laptop?.model || 'N/A'}</td>
+                            <td class="p-3">${loan.dataRetirada}</td>
+                            <td class="p-3">${loan.dataDevolucao}</td>
+                            <td class="p-3">${getStatusBadge(loan.status)}</td>
+                            <td class="p-3">${acoesBtn}</td>
+                        </tr>`;
+                    activeLoansBody.innerHTML += row;
+                });
+             };
+
+            const renderPendingLoans = () => {
+                // NOVO: Lógica de Filtro
+                const studentFilter = filters.pendingStudent.value.toLowerCase();
+                const dateFilter = filters.pendingDate.value;
+
+                const filteredLoans = mockPendingLoans.filter(loan => {
+                    const user = mockUsers.find(u => u.id === loan.userId);
+                    const studentMatch = studentFilter ? (user?.name.toLowerCase().includes(studentFilter) || user?.id.includes(studentFilter)) : true;
+                    
+                    let dateMatch = true;
+                    if (dateFilter && loan.dataSolicitacao !== '-') {
+                         const loanReqDate = new Date(loan.dataSolicitacao.split('/').reverse().join('-')).toISOString().split('T')[0];
+                         dateMatch = loanReqDate === dateFilter;
+                    } else if (dateFilter && loan.dataSolicitacao === '-') {
+                        dateMatch = false;
+                    }
+                    
+                    return studentMatch && dateMatch;
+                });
+
+                 pendingLoansBody.innerHTML = '';
+                 if (filteredLoans.length === 0) {
+                    pendingLoansBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-500">Nenhuma solicitação pendente (ou correspondente ao filtro).</td></tr>';
+                    return;
+                 }
+
+                 filteredLoans.forEach(loan => {
+                     const user = mockUsers.find(u => u.id === loan.userId);
+                     const row = `
+                         <tr class="border-b border-slate-200">
+                             <td class="p-3">${user?.name || 'N/A'}</td>
+                             <td class="p-3">${loan.dataSolicitacao}</td>
+                             <td class="p-3">${getStatusBadge(loan.status)}</td>
+                             <td class="p-3">
+                                 <div class="flex items-center justify-between gap-4"> 
+                                     <button data-pending-id="${loan.id}" class="view-pending-details-btn text-sky-700 hover:underline text-sm font-medium">Ver Detalhes</button>
+                                     <button data-pending-id="${loan.id}" class="chat-btn text-emerald-700 hover:underline text-sm font-medium">Comunicação</button>
+                                 </div>
+                             </td>
+                         </tr>`;
+                     pendingLoansBody.innerHTML += row;
+                 });
+             };
+
+            const renderHistoryLoans = () => {
+                // NOVO: Lógica de Filtro
+                const studentFilter = filters.historyStudent.value.toLowerCase();
+                const notebookFilter = filters.historyNotebook.value.toLowerCase();
+                const dateFilter = filters.historyDate.value;
+
+                const filteredLoans = mockCompletedLoans.filter(loan => {
+                    const user = mockUsers.find(u => u.id === loan.userId);
+                    const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+
+                    const studentMatch = studentFilter ? (user?.name.toLowerCase().includes(studentFilter) || user?.id.includes(studentFilter)) : true;
+                    
+                    let notebookMatch = true;
+                    if (notebookFilter && laptop) {
+                        notebookMatch = (laptop.patrimonio.toLowerCase().includes(notebookFilter) || laptop.model.toLowerCase().includes(notebookFilter));
+                    } else if (notebookFilter && !laptop) {
+                        notebookMatch = false; // Se filtrar por notebook e o empréstimo não tiver (ex: negado)
+                    }
+
+                    // Verifica se a data filtrada está entre a retirada e a devolução (ou é igual a uma delas)
+                    let dateMatch = true;
+                    if (dateFilter && loan.dataRetirada !== '-' && loan.dataDevolucao !== '-') {
+                        const startDate = new Date(loan.dataRetirada.split('/').reverse().join('-')).toISOString().split('T')[0];
+                        const endDate = new Date(loan.dataDevolucao.split('/').reverse().join('-')).toISOString().split('T')[0];
+                        dateMatch = (startDate <= dateFilter && endDate >= dateFilter);
+                    } else if (dateFilter && (loan.dataRetirada === '-' || loan.dataDevolucao === '-')) {
+                        dateMatch = false; // Não compara se as datas não existirem
+                    }
+
+
+                    return studentMatch && notebookMatch && dateMatch;
+                });
+
+                historyLoansBody.innerHTML = '';
+                if (filteredLoans.length === 0) {
+                    historyLoansBody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-500">Nenhum empréstimo concluído (ou correspondente ao filtro).</td></tr>';
+                    return;
+                }
+                filteredLoans.forEach(loan => {
+                    const user = mockUsers.find(u => u.id === loan.userId);
+                    const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+                    const row = `
+                        <tr class="border-b border-slate-200">
+                            <td class="p-3">${user?.name || 'N/A'}</td>
+                            <td class="p-3">${laptop ? `${laptop.marca} ${laptop.model} (${laptop.patrimonio})` : 'N/A'}</td>
+                            <td class="p-3">${loan.dataRetirada}</td>
+                            <td class="p-3">${loan.dataDevolucao}</td>
+                            <td class="p-3">${getStatusBadge(loan.status)}</td>
+                        </tr>`;
+                    historyLoansBody.innerHTML += row;
+                });
+            };
+            
+            // --- Details Modal Logic ---
+            const openDetailsModal = (id, isPending = false) => {
+                const loan = isPending ? mockPendingLoans.find(l => l.id === id) : mockActiveLoans.find(l => l.id === id);
+                if (!loan) return;
+                const user = mockUsers.find(u => u.id === loan.userId);
+                
+                document.getElementById('details-aluno-nome').textContent = user?.name || '--';
+                document.getElementById('details-aluno-ra').textContent = user?.id || '--';
+                document.getElementById('details-aluno-email').textContent = user?.email || '--';
+
+                if (isPending) {
+                    document.getElementById('details-notebook-modelo').textContent = 'Nenhum notebook atribuído';
+                    document.getElementById('details-notebook-patrimonio').textContent = '--';
+                    detailsObsWrapper.classList.add('hidden');
+                    detailsHistoryWrapper.classList.add('hidden');
+                } else {
+                    const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+                    document.getElementById('details-notebook-modelo').textContent = `${laptop?.marca || ''} ${laptop?.model || '--'}`;
+                    document.getElementById('details-notebook-patrimonio').textContent = laptop?.patrimonio || '--';
+
+                    detailsObsWrapper.classList.remove('hidden');
+                    detailsHistoryWrapper.classList.remove('hidden');
+                    document.getElementById('details-notebook-obs').textContent = loan.obs || 'Nenhuma observação registrada.';
+                    const historyContainer = document.getElementById('details-historico');
+                    historyContainer.innerHTML = '';
+                    if (loan.historico && loan.historico.length > 0) {
+                        loan.historico.forEach(item => historyContainer.innerHTML += `<p class="text-slate-600"><strong class="text-slate-800">${item.date} (${item.sender}):</strong> ${item.text}</p>`);
+                    } else {
+                        historyContainer.innerHTML = '<p class="text-slate-500">Nenhum histórico de comunicação.</p>';
+                    }
+                }
+                detailsModal.classList.remove('hidden');
+            };
+            closeDetailsModalBtn.addEventListener('click', () => detailsModal.classList.add('hidden'));
+
+            // --- Chat Modal Logic ---
+            const renderChatHistory = (loan) => { 
+                 chatHistoryContainer.innerHTML = '';
+                 loan.chatHistory.forEach(msg => {
+                     const isSenderAdmin = msg.sender === 'Admin';
+                     const bubbleClass = isSenderAdmin ? 'chat-bubble-admin' : 'chat-bubble-student';
+                     const alignClass = isSenderAdmin ? 'self-end' : 'self-start';
+                     const noteClass = msg.type === 'note' ? 'bg-yellow-100 text-yellow-800 border-yellow-300' : '';
+                     
+                     chatHistoryContainer.innerHTML += `
+                         <div class="flex flex-col ${alignClass}">
+                             <div class="chat-bubble ${bubbleClass} ${noteClass} p-3 rounded-lg ${isSenderAdmin ? 'rounded-br-none' : 'rounded-bl-none'}">
+                                 ${msg.type === 'note' ? `<strong>Obs. Interna:</strong> ${msg.text}` : msg.text}
+                             </div>
+                             <span class="text-xs text-slate-400 mt-1 ${alignClass}">${msg.date}</span>
+                         </div>
+                     `;
+                 });
+                 chatHistoryContainer.scrollTop = chatHistoryContainer.scrollHeight;
+             };
+            const openChatModal = (pendingId) => { 
+                const loan = mockPendingLoans.find(l => l.id === pendingId);
+                chatModal.dataset.currentId = pendingId; 
+                chatMessageInput.value = '';
+                renderChatHistory(loan);
+                chatModal.classList.remove('hidden');
+             };
+            closeChatModalBtn.addEventListener('click', () => chatModal.classList.add('hidden'));
+            sendChatBtn.addEventListener('click', () => { 
+                const pendingId = chatModal.dataset.currentId;
+                const loan = mockPendingLoans.find(l => l.id === pendingId);
+                const messageText = chatMessageInput.value;
+                
+                if (messageText) {
+                    loan.chatHistory.push({ sender: 'Admin', text: messageText, date: dateHelper(0) });
+                    chatMessageInput.value = '';
+                }
+                renderChatHistory(loan);
+             });
+
+            // --- Lógica de Decisão (Aprovar/Negar) ---
+            const handleLoanDecision = (decision) => { 
+                const pendingId = chatModal.dataset.currentId;
+                
+                if (decision === 'approve') {
+                    openAssignNotebookModal(pendingId);
+                    chatModal.classList.add('hidden');
+                } else { 
+                    const loanIndex = mockPendingLoans.findIndex(l => l.id === pendingId);
+                    if (loanIndex === -1) return; 
+                    const loan = mockPendingLoans[loanIndex];
+                    
+                    loan.status = 'Negado';
+                    const justification = chatMessageInput.value || 'Não foi possível atender à solicitação no momento.';
+                    loan.chatHistory.push({ sender: 'Admin', text: `Seu pedido foi NEGADO. Justificativa: ${justification}`, date: dateHelper(0) });
+                    chatMessageInput.value = '';
+                    // ALTERADO: Toast simulando e-mail
+                    showToast('Pedido Negado! (E-mail simulado enviado ao aluno).', 'error');
+                    
+                    mockPendingLoans.splice(loanIndex, 1); 
+                    
+                    mockCompletedLoans.push({
+                         id: 'C' + (mockCompletedLoans.length + 101), 
+                         userId: loan.userId,
+                         laptopId: null, // Sem laptop atribuído
+                         dataRetirada: '-',
+                         dataDevolucao: dateHelper(0),
+                         status: 'Negado'
+                    });
+                    
+                    renderPendingLoans();
+                    renderHistoryLoans();
+                    updateSummaryCards(); 
+                    chatModal.classList.add('hidden');
+                }
+             };
+            approveBtn.addEventListener('click', () => handleLoanDecision('approve'));
+            denyBtn.addEventListener('click', () => handleLoanDecision('deny'));
+
+
+            // --- Lógica do Modal de Atribuição ---
+            const openAssignNotebookModal = (pendingId) => {
+                assignNotebookModal.dataset.currentPendingId = pendingId;
+                
+                const availableLaptops = mockLaptops.filter(l => l.status === 'Available');
+                assignNotebookSelect.innerHTML = ''; 
+                
+                if (availableLaptops.length === 0) {
+                    assignNotebookSelect.innerHTML = '<option value="" disabled selected>Nenhum notebook disponível</option>';
+                    confirmAssignmentBtn.disabled = true;
+                } else {
+                    assignNotebookSelect.innerHTML = '<option value="" disabled selected>Selecione um notebook...</option>';
+                    availableLaptops.forEach(laptop => {
+                        assignNotebookSelect.innerHTML += `<option value="${laptop.id}">${laptop.marca} ${laptop.model} (Patrimônio: ${laptop.patrimonio})</option>`;
+                    });
+                    confirmAssignmentBtn.disabled = false;
+                }
+                
+                assignNotebookModal.classList.remove('hidden');
+            };
+            
+            closeAssignModalBtn.addEventListener('click', () => assignNotebookModal.classList.add('hidden'));
+            cancelAssignmentBtn.addEventListener('click', () => assignNotebookModal.classList.add('hidden'));
+            
+            confirmAssignmentBtn.addEventListener('click', () => {
+                const pendingId = assignNotebookModal.dataset.currentPendingId;
+                const selectedLaptopId = assignNotebookSelect.value;
+                
+                if (!selectedLaptopId) {
+                    showToast('Por favor, selecione um notebook.', 'error');
+                    return;
+                }
+                
+                const loanIndex = mockPendingLoans.findIndex(l => l.id === pendingId);
+                if (loanIndex === -1) return;
+                
+                const loan = mockPendingLoans[loanIndex];
+                const laptop = mockLaptops.find(l => l.id === selectedLaptopId);
+                
+                laptop.status = 'On Loan'; 
+                
+                const newActiveLoan = {
+                    id: 'L' + (mockActiveLoans.length + 101), 
+                    userId: loan.userId,
+                    laptopId: selectedLaptopId,
+                    dataRetirada: '-', 
+                    dataDevolucao: '-', 
+                    status: 'RETIRADA PENDENTE', 
+                    obs: 'Aguardando retirada pelo aluno.', 
+                    historico: loan.chatHistory
+                };
+                newActiveLoan.historico.push({ sender: 'Admin', text: `Pedido Aprovado. Notebook ${laptop.marca} ${laptop.model} atribuído. (E-mail simulado enviado ao aluno).`, date: dateHelper(0) });
+                
+                mockActiveLoans.push(newActiveLoan);
+                mockPendingLoans.splice(loanIndex, 1); 
+                
+                showToast('Notebook atribuído! Movido para "Empréstimos Ativos".');
+                
+                renderPendingLoans();
+                renderActiveLoans(); 
+                renderLaptopCards(); 
+                updateSummaryCards(); 
+                assignNotebookModal.classList.add('hidden');
+            });
+
+
+            // --- NOVO: Lógica do Fluxo de Assinatura (Melhoria #4) ---
+            let drawing = false;
+            let signatureIsEmpty = true;
+            let ctx = signaturePad.getContext('2d');
+
+            const resizeCanvas = () => {
+                const rect = signaturePad.getBoundingClientRect();
+                signaturePad.width = rect.width;
+                signaturePad.height = rect.height;
+                ctx.strokeStyle = "#334155"; // slate-700
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+            };
+
+            const getMousePos = (e) => {
+                const rect = signaturePad.getBoundingClientRect();
+                let scaleX = signaturePad.width / rect.width;
+                let scaleY = signaturePad.height / rect.height;
+
+                if (e.touches && e.touches.length > 0) {
+                    return {
+                        x: (e.touches[0].clientX - rect.left) * scaleX,
+                        y: (e.touches[0].clientY - rect.top) * scaleY
+                    };
+                }
+                return {
+                    x: (e.clientX - rect.left) * scaleX,
+                    y: (e.clientY - rect.top) * scaleY
+                };
+            };
+
+            const startDrawing = (e) => {
+                e.preventDefault();
+                drawing = true;
+                signatureIsEmpty = false;
+                let pos = getMousePos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+
+            const draw = (e) => {
+                e.preventDefault();
+                if (!drawing) return;
+                let pos = getMousePos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            };
+
+            const stopDrawing = (e) => {
+                e.preventDefault();
+                drawing = false;
+            };
+
+            const clearSignature = () => {
+                ctx.clearRect(0, 0, signaturePad.width, signaturePad.height);
+                signatureIsEmpty = true;
+            };
+
+            // Adiciona listeners do canvas
+            signaturePad.addEventListener('mousedown', startDrawing);
+            signaturePad.addEventListener('mousemove', draw);
+            signaturePad.addEventListener('mouseup', stopDrawing);
+            signaturePad.addEventListener('mouseout', stopDrawing);
+            // Listeners de Toque
+            signaturePad.addEventListener('touchstart', startDrawing);
+            signaturePad.addEventListener('touchmove', draw);
+            signaturePad.addEventListener('touchend', stopDrawing);
+            signaturePad.addEventListener('touchcancel', stopDrawing);
+
+            clearSignatureBtn.addEventListener('click', clearSignature);
+
+            // Função para abrir a página de assinatura
+            const openSignaturePage = (loanId) => {
+                const loan = mockActiveLoans.find(l => l.id === loanId);
+                if (!loan) return;
+
+                const user = mockUsers.find(u => u.id === loan.userId);
+                const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+
+                // Preenche o termo
+                document.getElementById('borrower-name').textContent = user?.name || '[Nome Aluno]';
+                document.getElementById('borrower-id').textContent = user?.id || '[N° USP]';
+                document.getElementById('borrower-laptop').textContent = `${laptop?.marca || ''} ${laptop?.model || ''} (Pat: ${laptop?.patrimonio || 'N/A'})`;
+                
+                // Armazena o ID
+                signatureSection.dataset.currentLoanId = loanId;
+                
+                // Navega e limpa
+                navigateTo('#signature');
+                resizeCanvas(); // Ajusta o canvas ao tamanho da tela
+                clearSignature();
+            };
+
+            // Listener do botão Salvar Assinatura
+            saveSignatureBtn.addEventListener('click', () => {
+                if (signatureIsEmpty) {
+                    showToast('A assinatura não pode estar em branco.', 'error');
+                    return;
+                }
+                
+                const loanId = signatureSection.dataset.currentLoanId;
+                if (!loanId) return;
+
+                // Aqui você salvaria a imagem da assinatura (ex: signaturePad.toDataURL())
+                console.log('Assinatura salva (simulado) para o empréstimo:', loanId);
+                
+                // Prossimo passo: Abrir modal de observações
+                openPickupObservationModal(loanId);
+                navigateTo('#dashboard'); // Volta para o dashboard
+            });
+
+
+            // --- Pickup Modal Logic (Agora é o 2º passo) ---
+            const openPickupObservationModal = (loanId) => { 
+                pickupModal.dataset.currentLoanId = loanId;
+                pickupObservations.value = ''; 
+                
+                // NOVO: Configura o input de data
+                const pickupDateInput = document.getElementById('pickup-return-date');
+                const today = new Date();
+                today.setDate(today.getDate() + 1); // Data mínima é amanhã
+                pickupDateInput.min = today.toISOString().split('T')[0];
+                pickupDateInput.value = ''; // Limpa valor anterior
+
+                pickupModal.classList.remove('hidden');
+             };
+            const closePickupModal = () => pickupModal.classList.add('hidden');
+            closePickupModalBtn.addEventListener('click', closePickupModal);
+            cancelPickupBtn.addEventListener('click', closePickupModal);
+            
+            confirmPickupBtn.addEventListener('click', () => { 
+                const loanId = pickupModal.dataset.currentLoanId;
+                const loan = mockActiveLoans.find(l => l.id === loanId);
+                
+                // NOVO: Pega e valida a data de devolução
+                const returnDateInput = document.getElementById('pickup-return-date').value; // Formato: "YYYY-MM-DD"
+                
+                if (!returnDateInput) {
+                    showToast('Por favor, selecione a data de devolução.', 'error');
+                    return;
+                }
+                
+                // Converte a data para o formato do mock (DD/MM/YYYY)
+                const returnDateParts = returnDateInput.split('-'); // [YYYY, MM, DD]
+                const formattedReturnDate = `${returnDateParts[2]}/${returnDateParts[1]}/${returnDateParts[0]}`;
+
+                if (loan) {
+                    loan.status = 'Em uso';
+                    loan.dataRetirada = dateHelper(0); // Data de retirada é hoje
+                    loan.dataDevolucao = formattedReturnDate; // Data de devolução definida pelo admin
+                    loan.obs = pickupObservations.value || 'Equipamento retirado pelo aluno.'; 
+                    loan.historico.push({ sender: 'Admin', text: `Assinatura confirmada. Equipamento retirado. Observações: ${loan.obs}`, date: dateHelper(0) });
+                    
+                    const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+                    if(laptop) laptop.status = 'On Loan';
+                    
+                    showToast('Retirada confirmada!');
+                    renderActiveLoans();
+                    renderLaptopCards();
+                    updateSummaryCards(); 
+                    closePickupModal(); 
+                }
+             });
+
+
+             // --- NOVO: Lógica do Modal de Devolução (Melhoria #2) ---
+             const openReturnModal = (loanId) => {
+                returnModal.dataset.currentLoanId = loanId;
+                returnObservations.value = '';
+                returnStatusSelect.value = 'Available'; // Reseta para 'OK'
+                returnModal.classList.remove('hidden');
+             };
+
+             closeReturnModalBtn.addEventListener('click', () => returnModal.classList.add('hidden'));
+             cancelReturnBtn.addEventListener('click', () => returnModal.classList.add('hidden'));
+
+             confirmReturnBtn.addEventListener('click', () => {
+                const loanId = returnModal.dataset.currentLoanId;
+                const newLaptopStatus = returnStatusSelect.value;
+                const notes = returnObservations.value;
+
+                if (newLaptopStatus === 'Maintenance' && !notes) {
+                    showToast('Por favor, adicione uma observação para equipamentos avariados.', 'error');
+                    return;
+                }
+
+                const loanIndex = mockActiveLoans.findIndex(l => l.id === loanId);
+                if (loanIndex === -1) return;
+
+                const loan = mockActiveLoans[loanIndex];
+                const laptop = mockLaptops.find(l => l.id === loan.laptopId);
+
+                // 1. Atualiza o status do Notebook
+                laptop.status = newLaptopStatus;
+                
+                // 2. Adiciona ao histórico de manutenção se avariado
+                if (newLaptopStatus === 'Maintenance') {
+                    laptop.maintenanceHistory.push({
+                        date: dateHelper(0),
+                        description: `Devolvido com avaria: ${notes}`
+                    });
+                }
+
+                // 3. Move o empréstimo para o histórico
+                mockCompletedLoans.push({
+                    id: 'C' + (mockCompletedLoans.length + 101), 
+                    userId: loan.userId,
+                    laptopId: loan.laptopId,
+                    dataRetirada: loan.dataRetirada,
+                    dataDevolucao: dateHelper(0), // Data da devolução é hoje
+                    status: (newLaptopStatus === 'Maintenance') ? 'Concluído (Avaria)' : 'Concluído'
+                });
+
+                // 4. Remove o empréstimo da lista de ativos
+                mockActiveLoans.splice(loanIndex, 1);
+
+                showToast('Devolução registrada com sucesso!');
+
+                // 5. Atualiza todas as UIs
+                renderActiveLoans();
+                renderHistoryLoans();
+                renderLaptopCards();
+                updateSummaryCards();
+                returnModal.classList.add('hidden');
+             });
+
+
+             // --- Maintenance History Modal Logic ---
+            const openMaintenanceHistoryModal = (laptopId) => { 
+                const laptop = mockLaptops.find(l => l.id === laptopId);
+                if (!laptop) return;
+
+                historyLaptopModel.textContent = `${laptop.marca} ${laptop.model}`;
+                historyLaptopPatrimonio.textContent = laptop.patrimonio;
+
+                maintenanceHistoryList.innerHTML = ''; 
+                if (laptop.maintenanceHistory && laptop.maintenanceHistory.length > 0) {
+                    laptop.maintenanceHistory.slice().reverse().forEach(entry => { // .slice().reverse() para mostrar o mais recente primeiro
+                        maintenanceHistoryList.innerHTML += `
+                            <div class="border-b border-slate-100 pb-2 mb-2">
+                                <p class="font-medium text-slate-700">${entry.date}</p>
+                                <p class="text-slate-600">${entry.description}</p>
+                            </div>
+                        `;
+                    });
+                } else {
+                    maintenanceHistoryList.innerHTML = '<p class="text-slate-500">Nenhum histórico de manutenção encontrado.</p>';
+                }
+
+                maintenanceHistoryModal.classList.remove('hidden');
+             };
+            closeMaintenanceModalBtn.addEventListener('click', () => maintenanceHistoryModal.classList.add('hidden'));
+
+
+             // --- NOVO: Lógica do Modal de Edição de Notebook ---
+             const openEditLaptopModal = (laptopId) => {
+                const laptop = mockLaptops.find(l => l.id === laptopId);
+                if (!laptop) return;
+
+                editLaptopModal.dataset.currentLaptopId = laptopId;
+                editLaptopPatrimonio.textContent = laptop.patrimonio;
+                editLaptopStatusSelect.value = laptop.status;
+                editLaptopNotes.value = ''; // Limpa notas anteriores
+                editLaptopModal.classList.remove('hidden');
+             };
+             
+             closeEditLaptopModalBtn.addEventListener('click', () => editLaptopModal.classList.add('hidden'));
+             cancelEditLaptopBtn.addEventListener('click', () => editLaptopModal.classList.add('hidden'));
+
+             confirmEditLaptopBtn.addEventListener('click', () => {
+                const laptopId = editLaptopModal.dataset.currentLaptopId;
+                const newStatus = editLaptopStatusSelect.value;
+                const notes = editLaptopNotes.value;
+                
+                const laptop = mockLaptops.find(l => l.id === laptopId);
+                if (!laptop) return;
+
+                if (newStatus === 'Maintenance' && !notes) {
+                    showToast('Por favor, adicione uma nota ao mover para Manutenção.', 'error');
+                    return;
+                }
+
+                // Atualiza o status
+                laptop.status = newStatus;
+
+                // Adiciona nota ao histórico
+                if (notes) {
+                    laptop.maintenanceHistory.push({
+                        date: dateHelper(0),
+                        description: `Status alterado para ${newStatus}. Nota: ${notes}`
+                    });
+                }
+
+                showToast('Status do notebook atualizado!');
+                renderLaptopCards();
+                updateSummaryCards(); // Atualiza os cards de disponibilidade
+                editLaptopModal.classList.add('hidden');
+             });
+
+
+             // --- Laptop Management Logic (LAYOUT DE CARTÕES) ---
+            const renderLaptopCards = () => {
+                // NOVO: Lógica de Filtro
+                const searchFilter = filters.laptopSearch.value.toLowerCase();
+                const statusFilter = filters.laptopStatus.value;
+                const marcaFilter = filters.laptopMarca.value;
+                const modelFilter = filters.laptopModel.value.toLowerCase();
+
+                const filteredLaptops = mockLaptops.filter(laptop => {
+                    const searchMatch = laptop.patrimonio.toLowerCase().includes(searchFilter);
+                    const statusMatch = statusFilter ? laptop.status === statusFilter : true;
+                    const marcaMatch = marcaFilter ? laptop.marca === marcaFilter : true;
+                    const modelMatch = modelFilter ? laptop.model.toLowerCase().includes(modelFilter) : true;
+
+                    return searchMatch && statusMatch && marcaMatch && modelMatch;
+                });
+                
+                const addCardHTML = `
+                    <button id="add-laptop-card-btn" class="bg-white p-4 rounded-lg border-2 border-dashed border-slate-300 text-slate-500 hover:border-sky-500 hover:text-sky-600 transition-colors flex flex-col items-center justify-center min-h-[220px] shadow-sm hover:shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-12 h-12 mb-2">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span class="font-semibold">Registrar Novo Notebook</span>
+                    </button>
+                `;
+
+                laptopGridContainer.innerHTML = addCardHTML; 
+
+                // Adiciona os cards filtrados
+                filteredLaptops.forEach(laptop => {
+                    const isLoaned = laptop.status === 'On Loan';
+                    const card = `
+                        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 flex flex-col gap-3 min-h-[220px]">
+                            <div>
+                                <p class="text-sm text-slate-500">Nº Patrimônio</p>
+                                <p class="font-semibold text-lg text-slate-800">${laptop.patrimonio}</p>
+                            </div>
+                            <div class="flex-1">
+                                <p class="text-sm text-slate-500">Equipamento</p>
+                                <p class="text-slate-700 font-medium">${laptop.marca} ${laptop.model}</p>
+                                <p class="text-xs text-slate-600">${laptop.specs || 'N/A'}</p>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <p class="text-sm text-slate-500">Status</p>
+                                ${getStatusBadge(laptop.status)}
+                            </div>
+                            <div class="flex items-center justify-between border-t border-slate-200 pt-3 mt-2">
+                                <button data-laptop-id="${laptop.id}" class="view-maintenance-history-btn text-xs font-medium text-sky-700 hover:underline">
+                                    Ver Histórico
+                                </button>
+                                ${isLoaned ? `
+                                <button data-laptop-id="${laptop.id}" class="view-current-loan-btn text-xs font-medium text-amber-700 hover:underline">
+                                    Ver Empréstimo
+                                </button>
+                                ` : `
+                                <button data-laptop-id="${laptop.id}" class="edit-laptop-btn text-xs font-medium text-slate-600 hover:underline">
+                                    Editar
+                                </button>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                    laptopGridContainer.innerHTML += card;
+                });
+
+                // Adiciona o listener ao card de "adicionar"
+                document.getElementById('add-laptop-card-btn').addEventListener('click', () => {
+                    laptopForm.reset();
+                    laptopFormWrapper.classList.remove('hidden');
+                    laptopGridContainer.classList.add('hidden');
+                    document.querySelector('#laptops .flex-wrap.gap-4.mb-6').classList.add('hidden'); // Esconde filtros
+                    document.querySelector('#laptops .mb-4.relative').classList.add('hidden'); // Esconde busca
+                });
+            };
+            
+            cancelLaptopFormBtn.addEventListener('click', () => {
+                laptopFormWrapper.classList.add('hidden');
+                laptopGridContainer.classList.remove('hidden'); 
+                document.querySelector('#laptops .flex-wrap.gap-4.mb-6').classList.remove('hidden'); // Mostra filtros
+                document.querySelector('#laptops .mb-4.relative').classList.remove('hidden'); // Mostra busca
+            });
+            
+            laptopForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const patrimonio = document.getElementById('laptopPatrimonio').value;
+                if (mockLaptops.some(l => l.patrimonio === patrimonio)) {
+                    showToast('Erro: Número de patrimônio já existe!', 'error');
+                    return;
+                }
+                const newLaptop = {
+                    id: 'nb' + (mockLaptops.length + 101),
+                    marca: document.getElementById('laptopMarca').value,
+                    model: document.getElementById('laptopModelo').value,
+                    specs: document.getElementById('laptopSpecs').value,
+                    status: document.getElementById('laptopStatus').value,
+                    patrimonio: patrimonio,
+                    maintenanceHistory: []
+                };
+                mockLaptops.push(newLaptop);
+                showToast('Notebook registrado com sucesso!');
+                laptopForm.reset();
+                laptopFormWrapper.classList.add('hidden');
+                laptopGridContainer.classList.remove('hidden');
+                document.querySelector('#laptops .flex-wrap.gap-4.mb-6').classList.remove('hidden'); // Mostra filtros
+                document.querySelector('#laptops .mb-4.relative').classList.remove('hidden'); // Mostra busca
+                renderLaptopCards();
+                updateSummaryCards();
+            });
+            
+            // --- NOVO: Adiciona Listeners de Filtro ---
+            Object.values(filters).forEach(filterElement => {
+                const eventType = (filterElement.tagName === 'SELECT' || filterElement.type === 'date') ? 'change' : 'input';
+                filterElement.addEventListener(eventType, () => {
+                    // Decide qual(is) função(ões) de renderização chamar
+                    if (filterElement.id.startsWith('filter-pending')) {
+                        renderPendingLoans();
+                    } else if (filterElement.id.startsWith('filter-active')) {
+                        renderActiveLoans();
+                    } else if (filterElement.id.startsWith('filter-history')) {
+                        renderHistoryLoans();
+                    } else if (filterElement.id.startsWith('filter-laptop') || filterElement.id === 'laptop-search') {
+                        renderLaptopCards();
+                    }
+                });
+            });
+
+
+            // --- Event Delegation for dynamically created buttons ---
+            document.body.addEventListener('click', (e) => {
+                // View Active Loan Details
+                if (e.target.classList.contains('view-details-btn')) {
+                    const loanId = e.target.dataset.loanId;
+                    openDetailsModal(loanId, false);
+                }
+                // View Pending Loan Details
+                if (e.target.classList.contains('view-pending-details-btn')) {
+                    const pendingId = e.target.dataset.pendingId;
+                    openDetailsModal(pendingId, true);
+                }
+                // Open Chat/Communication
+                if (e.target.classList.contains('chat-btn')) {
+                    const pendingId = e.target.dataset.pendingId;
+                    openChatModal(pendingId);
+                }
+                // NOVO: Open Signature Page
+                if (e.target.classList.contains('open-signature-btn')) {
+                    const loanId = e.target.dataset.loanId;
+                    openSignaturePage(loanId);
+                }
+                // NOVO: Open Return Modal
+                if (e.target.classList.contains('open-return-modal-btn')) {
+                    const loanId = e.target.dataset.loanId;
+                    openReturnModal(loanId);
+                }
+                // View Maintenance History
+                if (e.target.classList.contains('view-maintenance-history-btn')) {
+                    const laptopId = e.target.dataset.laptopId;
+                    openMaintenanceHistoryModal(laptopId);
+                }
+                // NOVO: Edit Laptop Status
+                if (e.target.classList.contains('edit-laptop-btn')) {
+                    const laptopId = e.target.dataset.laptopId;
+                    openEditLaptopModal(laptopId);
+                }
+                 // View Current Loan
+                 if (e.target.classList.contains('view-current-loan-btn')) {
+                    const laptopId = e.target.dataset.laptopId;
+                    const loan = mockActiveLoans.find(l => l.laptopId === laptopId);
+                    if(loan) {
+                        navigateTo('#dashboard');
+                        openDetailsModal(loan.id, false);
+                    }
+                }
+            });
+
+
+            // --- INITIAL RENDER ---
+            const masterRender = () => {
+                renderActiveLoans();
+                renderPendingLoans();
+                renderHistoryLoans();
+                renderLaptopCards();
+                updateSummaryCards();
+                // renderUserList(); // (Função do seu código original, assumindo que exista)
+            };
+            
+            masterRender();
+
+        });
+    </script>
+</body>
+</html>
+
